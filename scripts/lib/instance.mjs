@@ -201,8 +201,17 @@ export class AdminApi {
   }
 
   /** Install a plugin or theme from the extension directory. */
-  marketplace(slug, version, type = "plugin") {
-    return this.call("POST", "/api/admin/marketplace", { slug, version, type });
+  async marketplace(slug, version, type = "plugin") {
+    const body = { slug, version, type };
+    const r = await fetch(`${this.base}/api/admin/marketplace`, { method: "POST", headers: this.headers({ "content-type": "application/json" }), body: JSON.stringify(body) });
+    const answer = await r.json().catch(() => ({}));
+    if (r.ok) return answer;
+    // A version that reaches further than the directory listed waits for the
+    // admin's yes, as the console's confirm dialog sends it.
+    if (r.status === 409 && (answer.permissionsAdded || answer.grantsAdded)) {
+      return this.call("POST", "/api/admin/marketplace", { ...body, acceptPermissions: answer.permissionsAdded ?? [], acceptGrants: answer.grantsAdded ?? {} });
+    }
+    throw new Error(`POST /api/admin/marketplace: ${r.status} ${JSON.stringify(answer).slice(0, 300)}`);
   }
 
   async uploadBranding(file, slot, host) {
