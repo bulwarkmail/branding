@@ -22,7 +22,9 @@ export const ASSETS = path.join(here, "assets");
 export const PLUGINS_DIR = process.env.SHOOT_PLUGINS || "";
 const pluginZip = (name) => (PLUGINS_DIR ? path.join(PLUGINS_DIR, name, `${name}.zip`) : "");
 
-export const PORTS = { demo: 3122, org: 3123, nondemo: 3124, setup: 3125, team: 3126, oidc: 3127, version: 3128, lite: 3129 };
+// SHOOT_PORT_BASE moves the whole block, for a machine where 3122-3129 are taken.
+const PORT_BASE = Number(process.env.SHOOT_PORT_BASE || 3122);
+export const PORTS = Object.fromEntries(["demo", "org", "nondemo", "setup", "team", "oidc", "version", "lite"].map((name, i) => [name, PORT_BASE + i]));
 
 export const WORK_HOST = "mail.meridianlabs.example";
 
