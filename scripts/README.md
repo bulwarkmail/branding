@@ -26,6 +26,9 @@ each with a fresh scratch admin config written by the script. The admin
 config beats environment variables, so a checkout's own `data/admin` is never
 used. `scenarios.mjs` says what each instance is:
 
+The ports below are the defaults; `SHOOT_PORT_BASE` moves the block (with
+`SHOOT_PORT_BASE=3160`, `demo` runs on 3160 and `lite` on 3167).
+
 | Instance | Port | What it is | Flows |
 | --- | --- | --- | --- |
 | `demo` | 3122 | demo mode as a home user has it: a second push relay, three plugins and the Bolt theme from the directory, the update check answered "up to date" by a local mock | `desktop`, `columns`, `phone`, `pwa`, `homelab`, `admin`, `booking-cards`, `demologin` |
@@ -114,20 +117,20 @@ follow the former.
 
 | Flow | Instance | Shots |
 | --- | --- | --- |
-| `desktop` | demo | `inbox`, `viewer`, `mention-card`, `invite`, `read-receipt`, `unsubscribe`, `external-content`, `attachments`, `attachment-preview`, `search`, `search-filters`, `composer`, `composer-mention`, `templates`, `unified-inbox`, `shared-mailbox`, `account-switcher`, `tag`, `sender-check`, `scheduled`, `shortcuts`, `calendar`, `calendar-week`, `calendar-event`, `calendar-create`, `tasks`, `contacts-detail`, `contact-group`, `files`, `files-documents`, `files-grid`, `file-preview`, `settings`, `settings-appearance`, `identities`, `filters`, `settings-templates`, `pro`, `pro-calendar`, `pro-composer`, `search-palette` |
+| `desktop` | demo | `inbox`, `viewer`, `mention-card`, `invite`, `read-receipt`, `unsubscribe`, `external-content`, `attachments`, `attachment-preview`, `search`, `search-filters`, `composer`, `composer-mention`, `templates`, `unified-inbox`, `shared-mailbox`, `account-switcher`, `tag`, `sender-check`, `scheduled`, `shortcuts`, `calendar`, `calendar-week`, `calendar-event`, `calendar-create`, `tasks`, `contacts-detail`, `contacts-new`, `contact-group`, `files`, `files-documents`, `files-grid`, `file-preview`, `settings`, `settings-appearance`, `addresses`, `filters`, `settings-templates`, `pro`, `pro-calendar`, `pro-composer`, `search-palette` |
 | `columns` | demo | `inbox-columns` (the one-line list as a table, #262) |
 | `phone` | demo | `phone-inbox`, `phone-message`, `phone-calendar` (390x844 at 3x) |
 | `pwa` | demo | `pwa/screenshot-1280x720.png`, `pwa/screenshot-540x720.png` for the web app manifest |
 | `homelab` | demo | `contacts-import`, `settings-notifications`, `filters-sieve`, `account-switcher`, `themes` |
-| `admin` | demo | `admin-overview`, `admin-plugins`, `admin-marketplace`, `admin-telemetry`, `admin-updates` |
+| `admin` | demo | `admin-plugins`, `admin-marketplace`, `admin-telemetry`, `admin-updates` |
 | `booking-cards` | demo | `booking-cards` (a flight confirmation with its card in the reading pane) |
 | `demologin` | demo | `demo-login` (the login page with "Launch Demo") |
 | `org` | org | `external-mail`, `composer-org-signature`, `templates-org`, `smime-signed`, `recover-deleted`, `settings-locked`, `delegates`, `shared-tags`, `settings-accessibility` |
-| `orgadmin` | org | `admin-policy`, `admin-domains`, `admin-domains-effective`, `admin-auth`, `admin-signatures`, `admin-org-templates`, `admin-security`, `admin-third-party`, `admin-shared-tags`, `admin-branding`, `admin-accessibility`, `admin-audit-log` |
+| `orgadmin` | org | `admin-sidebar`, `admin-policy`, `admin-domains`, `admin-domains-effective`, `admin-auth`, `admin-signatures`, `admin-org-templates`, `admin-security`, `admin-third-party`, `admin-shared-tags`, `admin-branding`, `admin-accessibility`, `admin-audit-log` |
 | `smallbiz` | org | `shared-mailbox`, `shared-mailbox-reply`, `vacation`, `calendar-shared`, `calendar-availability`, `team-inbox`, `e-invoice` |
 | `team` | team | `team-mailbox-notes`, `team-mailbox-mention`, `team-mailbox-assign`, `admin-team-mailboxes` (needs the webmail's demo team notes, after 1.21.3) |
 | `login` | nondemo | `login-sso`, `login`, `login-branded`, `login-servers` |
-| `setup` | setup | `setup-welcome`, `setup-server`, `setup-auth`, `setup-branding`, `setup-review` |
+| `setup` | setup | `setup-welcome`, `setup-server`, `setup-auth`, `setup-password` |
 | `lite` | lite | `lite-inbox` |
 
 Click targets are the demo fixtures' subjects (`lib/demo/fixtures` in the

@@ -128,7 +128,7 @@ async function desktop(browser, theme) {
 
   // Composer: a new message to Bob with an @mention chip and its card.
   if (want("composer", "composer-mention", "templates")) {
-    await s.mustClick('[data-tour="compose-button"]', "compose button");
+    await s.mustClick('[data-tour="compose-button"]:visible', "compose button");
     await sleep(3000);
     await s.fillComposer({ to: "bob.chen@meridianlabs.example", subject: "Rollback runbook: your two comments" });
     const body = s.page.locator(".ProseMirror").first();
@@ -155,7 +155,7 @@ async function desktop(browser, theme) {
           await s.page.mouse.move(DESKTOP.width - 6, 6);
         } else s.misses.push("mention chip in composer");
       }
-      // The templates menu: an icon button in the composer's bottom bar.
+      // The templates menu: in the tools row under the subject.
       if (want("templates") && await s.mustClick('button[aria-label*="emplate" i], button[title*="emplate" i]', "templates button", 3000)) {
         await sleep(1200);
         await s.shoot("templates");
@@ -167,13 +167,18 @@ async function desktop(browser, theme) {
   }
 
   // Folders and views in the sidebar.
+  // All accounts: the first choice in the account menu.
   if (want("unified-inbox")) {
-    if (await s.mustClick('[data-tour="sidebar"] >> text=Unified Inbox', "merged inbox")) {
+    if (await s.mustClick('[data-tour="sidebar"] button:has-text("nora@meridianla"), button:has-text("nora@meridianla")', "account switcher") && await s.mustClick('[data-testid="all-accounts"]', "All accounts in the account menu")) {
       await sleep(3000);
       await s.mustClick(`text=${F.support}`, "message from the shared mailbox in the merged list");
       await sleep(3000);
       await s.scrollListTop();
       await s.shoot("unified-inbox");
+      // Back to the account's own folders: pick it in the same menu.
+      await s.mustClick('button:has-text("All accounts")', "account menu under All accounts");
+      await s.mustClick('[role="menuitem"]:has-text("nora@meridianlabs.example")', "own account in the account menu");
+      await sleep(2500);
     }
   }
   if (want("shared-mailbox")) {
@@ -257,10 +262,19 @@ async function desktop(browser, theme) {
   }
 
   // Contacts
-  if (want("contacts-detail", "contact-group") && await s.rail("contacts")) {
+  if (want("contacts-detail", "contact-group", "contacts-new") && await s.rail("contacts")) {
     await s.mustClick(`text=${F.contact}`, "contact with activity");
     await sleep(3000);
     if (want("contacts-detail")) await s.shoot("contacts-detail");
+    // The new contact form: name, email and phone, the rest one click away.
+    if (want("contacts-new")) {
+      if (await s.mustClick('button[aria-label="New"]:visible', "contacts New menu") && await s.mustClick('[role="menuitem"]:has-text("New contact")', "new contact")) {
+        await sleep(2000);
+        await s.shoot("contacts-new");
+        await s.tryClick('button:visible:text-is("Cancel")', 2000);
+        await sleep(800);
+      }
+    }
     if (want("contact-group")) {
       if (await s.mustClick("text=Beacon team", "contact group")) {
         await sleep(2000);
@@ -294,17 +308,12 @@ async function desktop(browser, theme) {
 
   // Settings: since 1.19.0 sixteen pages in three groups; themes, identities
   // and templates are sections inside them.
-  if (want("settings", "settings-appearance", "identities", "filters", "settings-templates", "pro", "pro-calendar", "pro-composer", "search-palette") && await s.openSettings()) {
+  if (want("settings", "settings-appearance", "addresses", "filters", "settings-templates", "pro", "pro-calendar", "pro-composer", "search-palette") && await s.openSettings()) {
     if (want("settings")) await s.shoot("settings");
     if (want("settings-appearance") && await s.settingsPage("Appearance")) await s.shoot("settings-appearance");
-    if (want("identities") && await s.settingsPage("Account")) {
-      if (await s.mustClick('main button:has-text("Manage identities")', "manage identities")) {
-        await sleep(2500);
-        await s.scrollToTop();
-        await s.shoot("identities");
-        await s.page.keyboard.press("Escape");
-        await sleep(800);
-      }
+    // The sending addresses with their names and signatures, on Account.
+    if (want("addresses") && await s.settingsPage("Account")) {
+      if (await s.scrollToSection("addresses", "addresses and signatures")) await s.shoot("addresses");
     }
     if (want("filters") && await s.settingsPage("Filters")) await s.shoot("filters");
     if (want("settings-templates") && await s.settingsPage("Composing")) {
@@ -329,13 +338,14 @@ async function pro(s) {
   if (!(await s.settingsPage("Appearance"))) return;
   // The Pro switch is an advanced setting.
   await s.showAdvanced();
-  await s.scrollToSection("layout", "layout");
+  await s.scrollToSection("experimental", "experimental");
   const toggle = s.page.locator('[data-testid="setting-pro-interface"]').first();
   await toggle.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
   if (!(await toggle.count())) { s.misses.push("pro interface setting"); return; }
   await toggle.scrollIntoViewIfNeeded().catch(() => {});
   await toggle.click({ timeout: 5000 }).catch(() => s.misses.push("pro toggle"));
-  await sleep(9000);
+  await s.page.locator('[role="tablist"]').first().waitFor({ state: "visible", timeout: 30000 }).catch(() => {});
+  await sleep(2000);
   await s.tryClick('button:has-text("Got it")', 1500);
   if (!((await s.page.locator('[role="tablist"]').count()) > 0)) { s.misses.push("pro shell"); return; }
   for (const label of ["calendar", "contacts", "files"]) { await s.rail(label, 3500); }
@@ -464,12 +474,16 @@ async function homelab(browser, theme) {
       await s.showAdvanced();
       // Pick the relay the admin added: the list offers the public one and theirs.
       const relay = s.page.locator('main select:has(option:text-is("Home relay"))').first();
-      if (await relay.count()) { await relay.selectOption({ label: "Home relay" }); await sleep(1000); } else s.misses.push("push relay choice");
+      // The picker waits while the browser's push support is checked.
+      for (let i = 0; i < 20 && (await relay.count()) && !(await relay.isEnabled()); i++) await sleep(1000);
+      if ((await relay.count()) && (await relay.isEnabled())) { await relay.selectOption({ label: "Home relay" }); await sleep(1000); } else s.misses.push("push relay choice");
       await s.scrollToSection("push", "push notifications");
       await s.shoot("settings-notifications");
     }
     if (want("filters-sieve") && await s.settingsPage("Filters")) {
-      if (await s.mustClick('button:has-text("Open raw Sieve editor"), button:has-text("Raw Sieve editor")', "raw Sieve editor")) {
+      // The script editor's row shows with the advanced settings.
+      await s.showAdvanced();
+      if (await s.mustClick('[data-testid="filter-raw-editor"]', "Sieve editor")) {
         await sleep(1500);
         const editor = s.page.locator('[role="dialog"] textarea, [role="dialog"] .cm-content').first();
         if (await editor.count()) {
@@ -478,7 +492,7 @@ async function homelab(browser, theme) {
           await s.page.keyboard.press("Delete");
           await s.page.keyboard.insertText(fs.readFileSync(path.join(ASSETS, "filters.sieve"), "utf8").replace(/\r\n/g, "\n"));
           await sleep(600);
-          await s.tryClick('button:visible:text-is("Validate")', 2000);
+          await s.tryClick('button:visible:text-is("Check"), button:visible:text-is("Validate")', 2000);
           await sleep(2000);
           await editor.evaluate((el) => { const sc = el.closest(".cm-scroller") || el; sc.scrollTop = 0; el.scrollTop = 0; }).catch(() => {});
           await sleep(500);
@@ -532,7 +546,7 @@ async function adminConsole(browser, theme, shots) {
   if (!(await withAdmin(ctx))) { s.misses.push("admin session (SHOOT_ADMIN_COOKIE_FILE)"); await ctx.close(); return s; }
   await s.page.clock.setFixedTime(new Date());
   await s.page.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" });
-  await s.page.locator('[data-testid="admin-page-dashboard"]').first().waitFor({ state: "visible", timeout: 90000 }).catch(() => s.misses.push("admin console"));
+  await s.page.locator('[data-testid="admin-page-settings"]').first().waitFor({ state: "visible", timeout: 90000 }).catch(() => s.misses.push("admin console"));
   await sleep(3000);
   for (const [name, fn] of shots) {
     if (!want(name)) continue;
@@ -552,7 +566,6 @@ const adminShot = (name, page, { section = null, after = null } = {}) => [name, 
 async function admin(browser, theme) {
   console.log(`[${theme}] admin`);
   return adminConsole(browser, theme, [
-    adminShot("admin-overview", "dashboard"),
     adminShot("admin-plugins", "plugins"),
     adminShot("admin-marketplace", "marketplace", { after: async () => { await sleep(4000); } }),
     adminShot("admin-telemetry", "telemetry"),
@@ -564,6 +577,8 @@ async function admin(browser, theme) {
 async function orgadmin(browser, theme) {
   console.log(`[${theme}] organisation admin`);
   return adminConsole(browser, theme, [
+    // Where /admin opens: Server, with each page's state in the sidebar.
+    ["admin-sidebar", async (s) => { await s.scrollToTop(); await s.shoot("admin-sidebar"); }],
     adminShot("admin-policy", "policy", { section: "Locked settings" }),
     adminShot("admin-domains", "organisation"),
     ["admin-domains-effective", async (s) => {
@@ -627,8 +642,8 @@ async function org(browser, theme) {
 
   // The External label on mail from outside, and the question before a reply leaves.
   if (want("external-mail")) {
-    await s.mustClick(`text=${F.invoice.row}`, "external invoice");
-    await sleep(3000);
+    // Comfortable density (locked by the policy) can push the row out of view: search for it.
+    await s.open(F.invoice.query, F.invoice.row, "external invoice");
     if (!(await s.page.locator("text=/^External$/").first().isVisible().catch(() => false))) s.misses.push("External label");
     await s.mustClick('button:has-text("Reply")', "reply to the invoice");
     await sleep(2500);
@@ -640,6 +655,7 @@ async function org(browser, theme) {
     if (await s.page.locator('[role="alertdialog"], [role="dialog"]').filter({ hasText: /outside|external/i }).first().isVisible().catch(() => false)) await s.shoot("external-mail");
     else s.misses.push("external recipient confirm dialog");
     await s.closeComposer();
+    await s.clearSearch();
   }
 
   // The organisation signature with Nora's details, and the disclaimer below it.
@@ -772,14 +788,16 @@ async function smallbiz(browser, theme) {
     if (want("calendar-shared")) await s.shoot("calendar-shared");
     if (want("calendar-availability") && await s.mustClick('button[aria-label="Create event"]', "create event button")) {
       await sleep(2500);
-      const title = s.page.locator('input[placeholder*="title" i], input[name="title"]').first();
+      const title = s.page.locator('[data-tour="event-modal"] input').first();
       if (await title.count()) { await title.fill("Beacon launch retro"); }
       const att = s.page.locator('input[placeholder*="ttendee" i], input[placeholder*="articipant" i], input[placeholder*="Add people" i], input[placeholder*="email" i]').first();
       if (await att.count()) {
-        for (const who of ["bob.chen@meridianlabs.example", "alice.johnson@meridianlabs.example", "priya.sharma@meridianlabs.example"]) {
+        // Picked from the suggestions, so the timeline shows names.
+        for (const who of ["Bob Chen", "Alice Johnson", "Priya Sharma"]) {
           await att.click();
           await s.page.keyboard.type(who, { delay: 8 });
-          await s.page.keyboard.press("Enter");
+          await sleep(1200);
+          if (!(await s.tryClick(`[role="option"]:has-text("${who}")`, 3000))) await s.page.keyboard.press("Enter");
           await sleep(1200);
         }
         // Move the event to an afternoon slot, then click the panel's heading
@@ -788,9 +806,13 @@ async function smallbiz(browser, theme) {
         if ((await times.count()) >= 2) { await times.nth(0).fill("15:00"); await times.nth(1).fill("16:00"); }
         await s.page.locator("text=Create event").first().click().catch(() => {});
         await sleep(2500);
-        await s.page.locator("text=Participants").first().evaluate((el) => el.scrollIntoView({ block: "start" })).catch(() => {});
-        await sleep(1000);
-        await s.shoot("calendar-availability");
+        // Find a time: More options opens on the day's timeline.
+        if (await s.mustClick('[data-testid="find-a-time-link"]', "Find a time", 5000)) {
+          await sleep(3000);
+          await s.page.locator('[data-testid="scheduling-timeline"]').first().evaluate((el) => el.scrollIntoView({ block: "end" })).catch(() => s.misses.push("free time timeline"));
+          await sleep(1000);
+          await s.shoot("calendar-availability");
+        }
       } else s.misses.push("attendee field");
       await s.page.keyboard.press("Escape");
       await sleep(800);
@@ -1009,13 +1031,12 @@ async function setup(browser, theme) {
   else s.misses.push("setup server field");
   await sleep(1000);
   if (want("setup-server")) await s.shoot("setup-server", { allowLogin: true });
-  // Auth, security, logging, branding, review: Next through them.
-  const steps = [["setup-auth", true], ["setup-security", false], ["setup-logging", false], ["setup-branding", true], ["setup-review", true]];
-  for (const [name, shoot] of steps) {
+  // Sign-in, then the admin password with More settings: Next through them.
+  for (const name of ["setup-auth", "setup-password"]) {
     if (!(await s.mustClick('button:has-text("Next")', name))) break;
     await sleep(3000);
     await s.page.evaluate(() => window.scrollTo(0, 0));
-    if (shoot && want(name)) await s.shoot(name, { allowLogin: true });
+    if (want(name)) await s.shoot(name, { allowLogin: true });
   }
   await ctx.close();
   return s;
