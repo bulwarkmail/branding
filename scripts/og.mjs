@@ -23,6 +23,7 @@ const H = 630;
 // step the type down so they keep to five lines beside the capture.
 const CARDS = {
   full: { file: "og-full.png", heading: "Webmail for Stalwart Mail Server.", shot: "inbox" },
+  "hosting-providers": { file: "og-hosting-providers.png", heading: "One webmail for every customer you host.", shot: "login-branded", size: 56 },
   organisations: { file: "og-organisations.png", heading: "Webmail for an organisation that runs its own Stalwart.", shot: "admin-policy", size: 52 },
   "small-business": { file: "og-small-business.png", heading: "Shared mail and calendars for a small business.", shot: "shared-mailbox", size: 56 },
   homelab: { file: "og-homelab.png", heading: "Webmail for the Stalwart server in your home lab.", shot: "unified-inbox", size: 56 },

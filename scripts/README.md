@@ -176,4 +176,4 @@ leaves its old file behind; check `git status` there.
 | Press kit (`public/press/beauty`) | the framed set |
 | Webmail README | `laptop-phone`, `calendar-week`, `contacts-detail`, `composer`, `split-inbox` (framed) |
 | Web app manifest | the two PWA screenshots |
-| Social | `og-full`, the audience cards (`og-organisations`, `og-small-business`, `og-homelab`), the X header and the avatars |
+| Social | `og-full`, the audience cards (`og-hosting-providers`, `og-organisations`, `og-small-business`, `og-homelab`), the X header and the avatars |
