@@ -15,7 +15,8 @@
  *   website/public/og-*.png       the Open Graph cards the site links to
  *   webmail/screenshots/          the five framed images the README embeds
  *   webmail/public/screenshot-*.png  the PWA manifest screenshots
- *   branding/social/              og cards, X header, avatars
+ *   branding/social/              og cards, X header, avatars, profile banner
+ *   .github/profile/banner.png    the organisation profile banner (BULWARK_PROFILE, optional)
  *
  * Nothing is deleted on the target: a capture that was renamed leaves its
  * old file behind, so check `git status` there after a rename.
@@ -74,9 +75,17 @@ copyAll(FRAMED_DIR, path.join(WEBMAIL, "screenshots"), (n) => README_FRAMES.test
 
 // Cards: the site's own and one per audience page.
 copyAll(CARDS_DIR, path.join(WEBSITE, "public"), (n) => /^og-(full|hosting-providers|organisations|small-business|homelab)\.png$/.test(n));
-copyAll(CARDS_DIR, path.join(WEBSITE, "public", "press"), (n) => png(n) && noGuides(n));
+copyAll(CARDS_DIR, path.join(WEBSITE, "public", "press"), (n) => png(n) && noGuides(n) && n !== "profile-banner.png");
 copyAll(CARDS_DIR, path.join(BRANDING, "social"), png);
 copyAll(path.join(CARDS_DIR, "launch"), path.join(WEBSITE, "public", "press", "launch"), png);
+
+// The GitHub organisation profile banner, when a checkout of bulwarkmail/.github is given.
+const banner = path.join(CARDS_DIR, "profile-banner.png");
+if (process.env.BULWARK_PROFILE && fs.existsSync(banner)) {
+  const dst = path.join(path.resolve(process.env.BULWARK_PROFILE), "profile", "banner.png");
+  if (dry) console.log(`  ${path.relative(BRANDING, banner)} -> ${dst}`);
+  else { fs.copyFileSync(banner, dst); copied++; }
+}
 
 // PWA manifest screenshots.
 copyAll(path.join(SHOTS_DIR, "pwa"), path.join(WEBMAIL, "public"), png);

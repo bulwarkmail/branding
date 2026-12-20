@@ -142,6 +142,7 @@ node scripts/og.mjs             # .staging/cards/og-{full,organisations,small-bu
 node scripts/twitter-header.mjs # X header, with --guides for the safe areas
 node scripts/avatar.mjs         # X and GitHub profile pictures
 node scripts/launch-images.mjs  # the Stalwart 1.0 launch boards (needs Google Fonts)
+node scripts/profile-banner.mjs # the GitHub organisation profile banner
 ```
 
 The framed images are 2400x1500 WebP under 400 KB, in the website's flat
@@ -175,3 +176,4 @@ leaves its old file behind; check `git status` there.
 | Webmail README | `laptop-phone`, `calendar-week`, `contacts-detail`, `composer`, `split-inbox` (framed) |
 | Web app manifest | the two PWA screenshots |
 | Social | `og-full`, the audience cards (`og-hosting-providers`, `og-organisations`, `og-small-business`, `og-homelab`), the X header and the avatars |
+| GitHub organisation profile | `profile-banner`, copied to `profile/banner.png` when `BULWARK_PROFILE` points at a checkout of bulwarkmail/.github |
