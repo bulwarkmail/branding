@@ -57,7 +57,7 @@ function referencedCaptures() {
       if (!/\.(md|mdx|tsx?|jsx?)$/.test(entry.name)) continue;
       for (const m of fs.readFileSync(p, "utf8").matchAll(/screenshots\/(?:light|dark)-([a-z0-9-]+)\.webp/g)) names.add(m[1]);
       for (const m of fs.readFileSync(p, "utf8").matchAll(/<Shot[^>]*name="([a-z0-9-]+)"/g)) names.add(m[1]);
-      for (const m of fs.readFileSync(p, "utf8").matchAll(/name: "([a-z0-9-]+)", title:/g)) names.add(m[1]);
+      for (const m of fs.readFileSync(p, "utf8").matchAll(/name: "([a-z0-9-]+)", (?:title|alt):/g)) names.add(m[1]);
     }
   };
   for (const dir of ["docs", "src"]) if (fs.existsSync(path.join(WEBSITE, dir))) walk(path.join(WEBSITE, dir));
