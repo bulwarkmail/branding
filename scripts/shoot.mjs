@@ -158,7 +158,8 @@ async function desktop(browser, theme) {
           if (!card) s.misses.push("mention card in composer");
           await sleep(1200);
           await s.shoot("composer-mention", { moveMouse: false });
-          await s.page.keyboard.press("Escape");
+          // A click into the text closes the card; Escape would close the composer too.
+          await s.page.locator(".ProseMirror > p").first().click().catch(() => {});
           await sleep(500);
           await s.page.mouse.move(DESKTOP.width - 6, 6);
         } else s.misses.push("mention chip in composer");

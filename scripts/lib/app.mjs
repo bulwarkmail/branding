@@ -269,7 +269,9 @@ export class Session {
     if (to && (await toField.count())) {
       await toField.click().catch(() => {});
       await this.page.keyboard.type(to, { delay: 15 });
-      await this.page.keyboard.press("Enter");
+      // The contact's suggestion, so the chip shows the name; Enter alone can
+      // land before the suggestions and keep the bare address.
+      if (!(await this.tryClick(`[role="option"]:has-text("${to}")`, 2500))) await this.page.keyboard.press("Enter");
       await sleep(500);
       await this.page.keyboard.press("Tab");
     } else if (to) this.misses.push("composer recipient field");
