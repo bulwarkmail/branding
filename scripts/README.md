@@ -32,7 +32,7 @@ The ports below are the defaults; `SHOOT_PORT_BASE` moves the block (with
 | Instance | Port | What it is | Flows |
 | --- | --- | --- | --- |
 | `demo` | 3122 | demo mode as a home user has it: a second push relay, three plugins and the Bolt theme from the directory, the update check answered "up to date" by a local mock | `desktop`, `columns`, `phone`, `pwa`, `homelab`, `admin`, `booking-cards`, `demologin` |
-| `org` | 3123 | demo mode at Meridian Labs: the organisation policy (locks, signature, disclaimer, templates, external mail, scopes), OpenID Connect settings, branding for `mail.meridianlabs.localhost`, S/MIME from the directory, team inbox and e-invoice uploaded, no third-party traffic | `org`, `orgadmin`, `smallbiz` |
+| `org` | 3123 | demo mode at Meridian Labs: the organisation policy (locks, signature, disclaimer, templates, external mail, an announcement, classification labels, send checks, phishing reports, device rules, scopes), OpenID Connect settings, branding for `mail.meridianlabs.localhost`, S/MIME from the directory, team inbox and e-invoice uploaded, no third-party traffic | `org`, `orgadmin`, `smallbiz` |
 | `team` | 3126 | demo mode at Meridian Labs with team mailboxes on for the Support group alone; no plugins, since the team inbox plugin steps back once the switch is on | `team` |
 | `nondemo` | 3124 | demo mode off, against a local mock OpenID provider | `login` |
 | `setup` | 3125 | empty admin dirs, so the setup wizard runs | `setup` |
@@ -115,7 +115,7 @@ follow the former.
 
 | Flow | Instance | Shots |
 | --- | --- | --- |
-| `desktop` | demo | `inbox`, `viewer`, `mention-card`, `invite`, `read-receipt`, `unsubscribe`, `external-content`, `attachments`, `attachment-preview`, `search`, `search-filters`, `composer`, `composer-mention`, `templates`, `unified-inbox`, `shared-mailbox`, `account-switcher`, `tag`, `sender-check`, `scheduled`, `shortcuts`, `calendar`, `calendar-week`, `calendar-event`, `calendar-create`, `tasks`, `contacts-detail`, `contacts-new`, `contact-group`, `files`, `files-documents`, `files-grid`, `file-preview`, `settings`, `settings-appearance`, `addresses`, `filters`, `settings-templates`, `pro`, `pro-calendar`, `pro-composer`, `search-palette` |
+| `desktop` | demo | `inbox`, `viewer`, `mention-card`, `invite`, `read-receipt`, `unsubscribe`, `external-content`, `attachments`, `attachment-preview`, `search`, `search-filters`, `composer`, `composer-mention`, `templates`, `unified-inbox`, `shared-mailbox`, `account-switcher`, `tag`, `sender-check`, `scheduled`, `shortcuts`, `calendar`, `calendar-week`, `calendar-event`, `calendar-create`, `tasks`, `contacts-detail`, `contacts-new`, `contact-group`, `files`, `files-documents`, `files-grid`, `file-preview`, `settings`, `settings-appearance`, `addresses`, `filters`, `offline`, `backup`, `settings-templates`, `pro`, `pro-calendar`, `pro-composer`, `search-palette` |
 | `columns` | demo | `inbox-columns` (the one-line list as a table, #262) |
 | `phone` | demo | `phone-inbox`, `phone-message`, `phone-calendar` (390x844 at 3x) |
 | `pwa` | demo | `pwa/screenshot-1280x720.png`, `pwa/screenshot-540x720.png` for the web app manifest |
@@ -123,8 +123,8 @@ follow the former.
 | `admin` | demo | `admin-plugins`, `admin-marketplace`, `admin-telemetry`, `admin-updates` |
 | `booking-cards` | demo | `booking-cards` (a flight confirmation with its card in the reading pane) |
 | `demologin` | demo | `demo-login` (the login page with "Launch Demo") |
-| `org` | org | `external-mail`, `composer-org-signature`, `templates-org`, `smime-signed`, `recover-deleted`, `settings-locked`, `delegates`, `shared-tags`, `settings-accessibility` |
-| `orgadmin` | org | `admin-sidebar`, `admin-policy`, `admin-domains`, `admin-domains-effective`, `admin-auth`, `admin-signatures`, `admin-org-templates`, `admin-security`, `admin-third-party`, `admin-shared-tags`, `admin-branding`, `admin-accessibility`, `admin-audit-log` |
+| `org` | org | `announcement`, `external-mail`, `composer-org-signature`, `classification-label`, `send-check`, `phishing-report`, `templates-org`, `smime-signed`, `recover-deleted`, `settings-locked`, `delegates`, `shared-tags`, `settings-accessibility` |
+| `orgadmin` | org | `admin-sidebar`, `admin-policy`, `admin-domains`, `admin-domains-effective`, `admin-auth`, `admin-signatures`, `admin-org-templates`, `admin-security`, `admin-third-party`, `admin-shared-tags`, `admin-labels`, `admin-notices`, `admin-devices`, `admin-phishing`, `admin-send-checks`, `admin-branding`, `admin-accessibility`, `admin-audit-log` |
 | `smallbiz` | org | `shared-mailbox`, `shared-mailbox-reply`, `vacation`, `calendar-shared`, `calendar-availability`, `team-inbox`, `e-invoice` |
 | `team` | team | `team-mailbox-notes`, `team-mailbox-mention`, `team-mailbox-assign`, `admin-team-mailboxes` (needs the webmail's demo team notes, after 1.21.3) |
 | `login` | nondemo | `login-sso`, `login`, `login-branded`, `login-servers` |

@@ -119,7 +119,11 @@ export class Session {
 
   log(msg) { console.log(`  ${msg}`); }
 
-  async signIn() {
+  /**
+   * Launch the demo (or sign in). An organisation announcement is closed
+   * unless the caller shoots it: it would sit above every other capture.
+   */
+  async signIn({ keepAnnouncement = false } = {}) {
     const { page } = this;
     await page.clock.setFixedTime(pinnedClock());
     await page.goto(`${this.base}/login`, { waitUntil: "domcontentloaded" });
@@ -130,6 +134,7 @@ export class Session {
     await page.waitForURL((u) => !u.pathname.includes("/login"), { timeout: 90000 }).catch(() => {});
     await sleep(8000);
     await this.tryClick('button:has-text("Got it")', 2500);
+    if (!keepAnnouncement) await this.tryClick('[data-testid="org-announcement-dismiss"]', 1500);
   }
 
   async tryClick(sel, ms = 5000) {

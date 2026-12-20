@@ -316,14 +316,17 @@ async function desktop(browser, theme) {
 
   // Settings: since 1.19.0 sixteen pages in three groups; themes, identities
   // and templates are sections inside them.
-  if (want("settings", "settings-appearance", "addresses", "filters", "settings-templates", "pro", "pro-calendar", "pro-composer", "search-palette") && await s.openSettings()) {
-    if (want("settings")) await s.shoot("settings");
+  if (want("settings", "settings-appearance", "addresses", "filters", "offline", "backup", "settings-templates", "pro", "pro-calendar", "pro-composer", "search-palette") && await s.openSettings()) {
+    // Password & sign-in: the docs show it as the account's own panel.
+    if (want("settings") && await s.settingsPage("Password & sign-in")) await s.shoot("settings");
     if (want("settings-appearance") && await s.settingsPage("Appearance")) await s.shoot("settings-appearance");
     // The sending addresses with their names and signatures, on Account.
     if (want("addresses") && await s.settingsPage("Account")) {
       if (await s.scrollToSection("addresses", "addresses and signatures")) await s.shoot("addresses");
     }
     if (want("filters") && await s.settingsPage("Filters")) await s.shoot("filters");
+    if (want("offline") && await s.settingsPage("Offline")) await s.shoot("offline");
+    if (want("backup") && await s.settingsPage("Backup & import")) await s.shoot("backup");
     if (want("settings-templates") && await s.settingsPage("Composing")) {
       if (await s.mustClick('main button:has-text("Manage templates")', "manage templates")) {
         await sleep(2500);
@@ -614,6 +617,14 @@ async function orgadmin(browser, theme) {
     adminShot("admin-security", "org-security", { section: "Sessions" }),
     adminShot("admin-third-party", "org-security", { section: "Third-party traffic" }),
     adminShot("admin-shared-tags", "org-sharing"),
+    adminShot("admin-labels", "org-labels"),
+    adminShot("admin-notices", "org-notices"),
+    adminShot("admin-devices", "org-devices"),
+    adminShot("admin-phishing", "org-security", { section: "Phishing reports" }),
+    ["admin-send-checks", async (s) => {
+      if (!(await s.adminPage("org-security"))) return;
+      if (await s.scrollToSection("data-protection", "send checks")) await s.shoot("admin-send-checks");
+    }],
     ["admin-branding", async (s) => {
       if (!(await s.adminPage("branding"))) return;
       await s.mustClick(`main button:has-text("${BRANDED_HOST}")`, "branding host scope", 5000);
@@ -648,7 +659,23 @@ async function org(browser, theme) {
   const s = new Session(await ctx.newPage(), theme);
   console.log(`[${theme}] organisation`);
   if (!(await withAdmin(ctx))) s.misses.push("admin session (SHOOT_ADMIN_COOKIE_FILE)");
-  await s.signIn();
+  await s.signIn({ keepAnnouncement: true });
+
+  // The organisation's announcement across the top of mail. Closed after its
+  // capture (it is dismissible), so no other capture shows it.
+  const strip = s.page.locator('[data-testid="org-announcement"]').first();
+  const announced = await strip.waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false);
+  if (want("announcement")) {
+    if (announced) {
+      await s.mustClick(`text=${F.coffee.row}`, "message under the announcement");
+      await sleep(2500);
+      await s.shoot("announcement");
+    } else s.misses.push("announcement strip");
+  }
+  if (announced) {
+    await s.mustClick('[data-testid="org-announcement-dismiss"]', "close the announcement", 3000);
+    await sleep(800);
+  }
 
   // The External label on mail from outside, and the question before a reply leaves.
   if (want("external-mail")) {
@@ -669,12 +696,21 @@ async function org(browser, theme) {
   }
 
   // The organisation signature with Nora's details, and the disclaimer below it.
-  if (want("composer-org-signature", "templates-org")) {
+  if (want("composer-org-signature", "classification-label", "templates-org")) {
     await s.mustClick('[data-tour="compose-button"]', "compose button");
     await sleep(3000);
     await s.fillComposer({ to: "priya.sharma@meridianlabs.example", subject: "Beacon budget: the numbers for Thursday" });
     await s.typeBody("Hi Priya,\n\nThe soak test numbers are in. I've put them next to the budget so we can go through both on Thursday.");
     if (want("composer-org-signature")) await s.shoot("composer-org-signature");
+    // The classification label chip at the end of the subject line, opened.
+    if (want("classification-label")) {
+      if (await s.mustClick('[data-testid="composer-classification-trigger"]', "classification label chip", 4000)) {
+        await sleep(1200);
+        await s.shoot("classification-label");
+        await s.page.keyboard.press("Escape");
+        await sleep(600);
+      }
+    }
     if (want("templates-org")) {
       if (await s.mustClick('button[aria-label*="emplate" i], button[title*="emplate" i]', "templates button", 3000)) {
         await sleep(800);
@@ -689,6 +725,40 @@ async function org(browser, theme) {
       }
     }
     await s.closeComposer();
+  }
+
+  // A send check: bank details in a message ask before it leaves.
+  if (want("send-check")) {
+    await s.mustClick('[data-tour="compose-button"]', "compose button");
+    await sleep(3000);
+    await s.fillComposer({ to: "maria.lopez@meridianlabs.example", subject: "Refund for Lumen Logistics" });
+    await s.typeBody("Hi Maria,\n\nPlease refund the double payment to Lumen Logistics:\nDE89 3704 0044 0532 0130 00\n\nThanks,\nNora");
+    await s.mustClick('button:visible:text-is("Send")', "send with bank details");
+    await sleep(1500);
+    const asks = s.page.locator('[role="alertdialog"], [role="dialog"]').filter({ hasText: /bank details/i }).first();
+    if (await asks.isVisible().catch(() => false)) {
+      await s.shoot("send-check");
+      await s.tryClick('[role="alertdialog"] button:text-is("Cancel"), [role="dialog"] button:text-is("Cancel")', 3000);
+      await sleep(600);
+    } else s.misses.push("send check dialog");
+    await s.closeComposer();
+  }
+
+  // Report phishing: the question before the report goes to the security desk.
+  if (want("phishing-report")) {
+    // In Spam, where the demo keeps it; search leaves Spam out.
+    await s.mustClick('[data-tour="sidebar"] >> text=/^Spam$/', "Spam folder");
+    await sleep(2500);
+    await s.mustClick(`text=${F.phishing}`, "phishing mail");
+    await sleep(3000);
+    if (await s.mustClick('button[aria-label="More actions"]:visible', "reader More actions", 4000)
+      && await s.mustClick('[role="menuitem"]:has-text("Report phishing")', "Report phishing in the menu", 4000)) {
+      await sleep(1200);
+      await s.shoot("phishing-report");
+      await s.tryClick('[role="alertdialog"] button:text-is("Cancel"), [role="dialog"] button:text-is("Cancel")', 3000);
+      await sleep(600);
+    }
+    await s.ownInbox();
   }
 
   // Signed by Alice: the S/MIME plugin's banner.
