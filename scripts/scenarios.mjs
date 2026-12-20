@@ -86,6 +86,33 @@ const ORG_POLICY = {
     },
     session: { idleMinutes: 30, maxHours: 12, warnSeconds: 60 },
     recovery: { days: 30 },
+    // Closed by the flows after its own capture, so no other capture shows it.
+    announcement: {
+      id: "maintenance-saturday", severity: "warning", fallbackLocale: "en", startsAt: "", endsAt: "", dismissible: true,
+      text: { en: "Mail maintenance on Saturday from 22:00 to 23:00. Sending may pause for a few minutes." },
+    },
+    labels: {
+      list: [
+        { id: "public", name: "Public", color: "#16a34a", description: "Fine to share with anyone.", marking: "", sensitivity: "", subjectPrefix: "", extraHeaderValue: "public" },
+        { id: "internal", name: "Internal", color: "#2563eb", description: "Meridian Labs staff and partners under NDA.", marking: "", sensitivity: "", subjectPrefix: "", extraHeaderValue: "internal" },
+        { id: "confidential", name: "Confidential", color: "#dc2626", description: "Named recipients only. Adds [Confidential] to the subject.", marking: "", sensitivity: "Company-Confidential", subjectPrefix: "[Confidential]", extraHeaderValue: "confidential" },
+      ],
+      defaultId: "internal", required: false, extraHeader: "X-Classification",
+    },
+    phishingReport: { address: "security@meridianlabs.example", format: "forward" },
+    dataProtection: {
+      rules: [
+        { id: "bank-details", message: "This message contains bank details. Check the recipients before you send it.", action: "confirm", detector: "iban", externalOnly: false, exceptDomains: [] },
+        { id: "card-numbers", message: "Card numbers can't be sent by mail. Use the payment portal.", action: "block", detector: "payment-card", externalOnly: false, exceptDomains: [] },
+      ],
+    },
+    retention: { trashDays: 30, junkDays: 30 },
+    devices: {
+      noDownloads: false, noExport: false, noPrint: false, noInstallPrompt: false, noNotificationPrompt: false,
+      pushWithoutContent: true, watermark: false, noOffline: false,
+      offlineMaxDays: 30, noOfflineAttachments: false, offlineMaxAttachmentMb: 25, offlineMaxTotalMb: 500,
+      wipeOnForcedSignOut: true,
+    },
   },
   scopes: [
     { id: "meridian-staff", label: "Meridian Labs staff", match: { domains: ["meridianlabs.example"] }, policy: { features: {}, restrictions: { singleKeyShortcuts: { locked: true, value: true } }, defaults: {}, organisation: {} } },
@@ -100,6 +127,8 @@ const ORG_POLICY = {
  */
 const TEAM_POLICY = {
   ...ORG_POLICY,
+  // No announcement: the team flow has no capture of its own for it.
+  organisation: { ...ORG_POLICY.organisation, announcement: { ...ORG_POLICY.organisation.announcement, text: {} } },
   forceEnabledPlugins: [],
   scopes: ORG_POLICY.scopes.map((scope) => scope.id !== "support-team" ? scope : {
     ...scope,
