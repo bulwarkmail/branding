@@ -185,6 +185,10 @@ export const SCENARIOS = {
       });
       await brandHost(api);
       await fromDirectory(api, "smime").catch((e) => console.log(`  ! ${e.message}`));
+      // The demo's signed mail chains to Meridian Labs' own test CA (it ships
+      // in the signature); trusted here as an admin trusts the company CA.
+      await api.call("PUT", "/api/admin/plugins/smime/config", { key: "trustedIssuers", value: fs.readFileSync(path.join(ASSETS, "meridian-test-ca.pem"), "utf8") })
+        .catch((e) => console.log(`  ! S/MIME trusted issuer: ${e.message}`));
       await upload(api, "team-inbox");
       await upload(api, "e-invoice");
       await api.putPolicy({ ...(await api.get("/api/admin/policy")), ...ORG_POLICY });

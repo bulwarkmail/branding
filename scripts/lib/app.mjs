@@ -155,10 +155,16 @@ export class Session {
   }
 
   /** The app rail. Full page loads drop the demo session, so navigate in-app only. */
-  async rail(name, wait = 6000) {
+  async rail(name, wait = 6000, { url = true } = {}) {
     // The rail's own marker first; the others are for layouts without it (the phone).
     const ok = (await this.tryClick(`[data-tour="nav-${name}"]:visible`, 6000)) || (await this.tryClick(`[aria-label="${cap(name)}"]:visible, a[href$="/${name}"]:visible`, 3000));
     if (!ok) { this.log(`? ${name} is not on the rail`); this.misses.push(`rail ${name}`); return false; }
+    // `next dev` compiles a view on its first visit, which can take longer
+    // than the wait below: the previous view would land in the next shot.
+    if (url && name !== "mail" && !(await this.page.waitForURL(new RegExp(`/${name}(?:[/?#]|$)`), { timeout: 90000 }).then(() => true, () => false))) {
+      this.misses.push(`rail ${name}: the view did not open`);
+      return false;
+    }
     await sleep(wait);
     await this.tryClick('button:has-text("Got it")', 1500);
     return true;
@@ -173,10 +179,20 @@ export class Session {
     await sleep(2500);
   }
 
+  /**
+   * Leave the search. Escape on an emptied box only closes the recent
+   * searches dropdown, and a search stays in force when focus leaves the
+   * box, so the clear button (or Enter on the emptied box) ends it.
+   */
   async clearSearch() {
-    await this.tryClick('input[placeholder*="Search mail" i]', 3000);
-    await this.page.keyboard.press("Control+A");
-    await this.page.keyboard.press("Backspace");
+    const clear = this.page.locator('form:has(input[placeholder*="Search mail" i]) [data-testid="search-clear"]:visible').first();
+    if (await clear.count().catch(() => 0)) {
+      await clear.click().catch(() => {});
+    } else if (await this.tryClick('input[placeholder*="Search mail" i]', 3000)) {
+      await this.page.keyboard.press("Control+A");
+      await this.page.keyboard.press("Backspace");
+      await this.page.keyboard.press("Enter");
+    }
     await this.page.keyboard.press("Escape");
     await sleep(1200);
   }

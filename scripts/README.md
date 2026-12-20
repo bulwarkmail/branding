@@ -64,16 +64,14 @@ touching its working tree (`SHOOT_PLUGINS` points at the folder):
 ```sh
 P=/path/to/plugins-build; mkdir -p $P
 git -C $BULWARK_WEBMAIL/repos/plugins fetch origin
-git -C $BULWARK_WEBMAIL/repos/plugins archive origin/main team-inbox e-invoice scripts package.json | tar -x -C $P
+git -C $BULWARK_WEBMAIL/repos/plugins archive origin/main team-inbox e-invoice scripts package.json package-lock.json | tar -x -C $P
 # node_modules: a link to the webmail's (esbuild and jszip are all the build needs)
-# e-invoice says minAppVersion 1.20.0; its APIs shipped in 1.19.1, so the scratch copy is lowered:
-node -e "const f='$P/e-invoice/manifest.json',fs=require('fs'),m=JSON.parse(fs.readFileSync(f));m.minAppVersion='1.19.1';fs.writeFileSync(f,JSON.stringify(m,null,2))"
 (cd $P && node scripts/build.mjs team-inbox && node scripts/build.mjs e-invoice)
 ```
 
-S/MIME comes from the extension directory. The e-invoice capture shows a
-plugin that needs Bulwark 1.20 to install unmodified; say so wherever it is
-shown.
+A plugin whose `minAppVersion` is newer than the webmail being shot does not
+install; lower it in the scratch copy's `manifest.json` and say so wherever
+the capture is shown. S/MIME comes from the extension directory.
 
 The Lite export, built in a throwaway copy (the build deletes the server
 code from the tree it runs in; `SHOOT_LITE` points at its `out/`):
