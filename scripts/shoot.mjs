@@ -113,6 +113,10 @@ async function desktop(browser, theme) {
   // Search results and the filter chips.
   if (want("search", "search-filters")) {
     await s.search("Beacon");
+    // A result open in the reader; with none, demo mode shows its welcome panel.
+    await s.mustClick(`text=${F.support}`, "search result");
+    await sleep(2500);
+    await s.scrollListTop();
     if (want("search")) await s.shoot("search");
     // The funnel next to the search field is titled "More".
     const filterToggle = 'button[title="More"], button[aria-label*="filter" i], button[title*="filter" i]';
@@ -146,12 +150,16 @@ async function desktop(browser, theme) {
       await sleep(800);
       if (want("composer")) await s.shoot("composer");
       if (want("composer-mention")) {
-        // Hover the chip for its card.
+        // A click on the chip opens its card (hovering only marks it clickable).
         const chip = s.page.locator('.ProseMirror [data-mention], .ProseMirror a[href^="mailto:"]').first();
         if (await chip.count()) {
-          await chip.hover().catch(() => {});
-          await sleep(1500);
+          await chip.click().catch(() => {});
+          const card = await s.page.locator('[data-testid="mention-card"]').first().waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false);
+          if (!card) s.misses.push("mention card in composer");
+          await sleep(1200);
           await s.shoot("composer-mention", { moveMouse: false });
+          await s.page.keyboard.press("Escape");
+          await sleep(500);
           await s.page.mouse.move(DESKTOP.width - 6, 6);
         } else s.misses.push("mention chip in composer");
       }
@@ -348,7 +356,8 @@ async function pro(s) {
   await sleep(2000);
   await s.tryClick('button:has-text("Got it")', 1500);
   if (!((await s.page.locator('[role="tablist"]').count()) > 0)) { s.misses.push("pro shell"); return; }
-  for (const label of ["calendar", "contacts", "files"]) { await s.rail(label, 3500); }
+  // Pro opens each app as a tab, without a page change.
+  for (const label of ["calendar", "contacts", "files"]) { await s.rail(label, 3500, { url: false }); }
   await s.tryClick('[role="tab"]:has-text("Mail")', 4000);
   await sleep(2500);
   await s.page.locator(`text=${F.rollbackThread.row}`).first().click({ timeout: 5000 }).catch(() => {});
@@ -545,7 +554,8 @@ async function adminConsole(browser, theme, shots) {
   const s = new Session(await ctx.newPage(), theme);
   if (!(await withAdmin(ctx))) { s.misses.push("admin session (SHOOT_ADMIN_COOKIE_FILE)"); await ctx.close(); return s; }
   await s.page.clock.setFixedTime(new Date());
-  await s.page.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" });
+  // `next dev` compiles the console on its first visit, which can take minutes.
+  await s.page.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded", timeout: 240000 });
   await s.page.locator('[data-testid="admin-page-settings"]').first().waitFor({ state: "visible", timeout: 90000 }).catch(() => s.misses.push("admin console"));
   await sleep(3000);
   for (const [name, fn] of shots) {
@@ -616,7 +626,7 @@ async function orgadmin(browser, theme) {
     ["admin-accessibility", async (s) => {
       if (!(await s.adminPage("policy"))) return;
       const sec = s.page.locator('[data-testid="defaults-Accessibility"]');
-      if (!(await sec.count())) { s.misses.push("accessibility defaults"); return; }
+      if (!(await sec.waitFor({ state: "attached", timeout: 20000 }).then(() => true, () => false))) { s.misses.push("accessibility defaults"); return; }
       await sec.locator('[role="switch"]').first().click().catch(() => s.misses.push("accessibility button preset"));
       const selects = sec.locator("select");
       await selects.nth(0).selectOption({ label: "112.5%" }).catch(() => s.misses.push("text size preset"));
@@ -688,6 +698,10 @@ async function org(browser, theme) {
     await s.ownInbox();
     await s.open(F.signed.query, F.signed.row, "signed message");
     await sleep(3000);
+    // The demo signer chains to Meridian Labs' test CA, which a demo session
+    // can't get from the admin's plugin settings: Nora trusts the
+    // certificate from the details, as a user does once.
+    await trustSigner(s);
     await s.open(F.coffee.query, F.coffee.row, "another message");
     if (await s.open(F.signed.query, F.signed.row, "signed message again")) {
       await sleep(3000);
@@ -695,6 +709,9 @@ async function org(browser, theme) {
       let valid = false;
       for (const f of s.page.frames()) if (await f.locator("text=/Valid signature/").count().catch(() => 0)) valid = true;
       if (!valid) s.misses.push("S/MIME valid signature banner");
+      // The details stay open from trusting the certificate: fold them.
+      for (const f of s.page.frames()) await f.locator("text=Hide certificate details").first().click({ timeout: 1000 }).catch(() => {});
+      await sleep(1200);
       await s.shoot("smime-signed");
     }
     await s.clearSearch();
@@ -747,6 +764,28 @@ async function org(browser, theme) {
   return s;
 }
 
+/** "Trust this certificate" in the S/MIME plugin's banner frame, then confirm. */
+async function trustSigner(s) {
+  const frame = async (text) => {
+    for (const f of s.page.frames()) if (await f.locator(`text=${text}`).count().catch(() => 0)) return f;
+    return null;
+  };
+  const details = await frame("Show certificate details");
+  if (!details) { s.misses.push("S/MIME certificate details"); return; }
+  await details.locator("text=Show certificate details").first().click().catch(() => {});
+  await sleep(1500);
+  const trust = await frame("Trust this certificate");
+  if (!trust) { s.misses.push("S/MIME Trust this certificate"); return; }
+  await trust.locator('button:has-text("Trust this certificate")').first().click().catch(() => s.misses.push("S/MIME trust button"));
+  await sleep(1500);
+  // The question is the host's dialog (api.ui.confirm), or the plugin's own.
+  if (!(await s.tryClick('[role="alertdialog"] button:text-is("Trust"), [role="dialog"] button:text-is("Trust")', 4000))) {
+    const confirm = await frame("Trust this certificate?");
+    await confirm?.locator('button:text-is("Trust")').first().click().catch(() => {});
+  }
+  await sleep(2500);
+}
+
 // ── Small business: the team's mailbox and calendars ─────────────────────
 async function smallbiz(browser, theme) {
   const ctx = await newContext(browser, { theme });
@@ -785,7 +824,17 @@ async function smallbiz(browser, theme) {
 
   if (want("calendar-shared", "calendar-availability") && await s.rail("calendar")) {
     await s.weekView();
-    if (want("calendar-shared")) await s.shoot("calendar-shared");
+    if (want("calendar-shared")) {
+      // Only Alice's shared Beacon team calendar: Nora's own ones hidden for
+      // the capture, then shown again for the next one.
+      const own = ["Work", "Personal", "Birthdays"];
+      const toggle = (name) => s.page.locator(`[data-testid="calendar-item"][data-calendar-name="${name}"]`).first().click({ timeout: 4000 }).catch(() => s.misses.push(`calendar toggle ${name}`));
+      for (const name of own) await toggle(name);
+      await sleep(1500);
+      await s.shoot("calendar-shared");
+      for (const name of own) await toggle(name);
+      await sleep(1200);
+    }
     if (want("calendar-availability") && await s.mustClick('button[aria-label="Create event"]', "create event button")) {
       await sleep(2500);
       const title = s.page.locator('[data-tour="event-modal"] input').first();
@@ -907,9 +956,10 @@ async function team(browser, theme) {
       await sleep(2000);
       if (await s.mustClick('[data-testid="team-line-assign"]', "Assign in the line under the subject")) {
         await sleep(1000);
-        const dialog = s.page.getByTestId("team-assign-dialog");
+        // The anchored popover (a multi-select list) on a desktop, the dialog on a phone.
+        const list = s.page.locator('[role="listbox"][aria-multiselectable="true"]:visible, [data-testid="team-assign-dialog"]').first();
         for (const name of ["Bob", "Nora"]) {
-          await dialog.getByRole("option").filter({ hasText: name }).first().click().catch(() => s.misses.push(`${name} in Assign to`));
+          await list.getByRole("option").filter({ hasText: name }).first().click({ timeout: 5000 }).catch(() => s.misses.push(`${name} in Assign to`));
           await sleep(300);
         }
         await sleep(800);
