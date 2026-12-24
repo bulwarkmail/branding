@@ -115,7 +115,7 @@ follow the former.
 
 | Flow | Instance | Shots |
 | --- | --- | --- |
-| `desktop` | demo | `inbox`, `viewer`, `mention-card`, `invite`, `read-receipt`, `unsubscribe`, `external-content`, `attachments`, `attachment-preview`, `search`, `search-filters`, `composer`, `composer-mention`, `templates`, `unified-inbox`, `shared-mailbox`, `account-switcher`, `tag`, `sender-check`, `scheduled`, `shortcuts`, `calendar`, `calendar-week`, `calendar-event`, `calendar-create`, `tasks`, `contacts-detail`, `contacts-new`, `contact-group`, `files`, `files-documents`, `files-grid`, `file-preview`, `settings`, `settings-appearance`, `addresses`, `filters`, `offline`, `backup`, `settings-templates`, `pro`, `pro-calendar`, `pro-composer`, `search-palette` |
+| `desktop` | demo | `inbox`, `viewer`, `mention-card`, `invite`, `read-receipt`, `unsubscribe`, `external-content`, `attachments`, `attachment-preview`, `search`, `search-filters`, `composer`, `composer-mention`, `templates`, `unified-inbox`, `shared-mailbox`, `account-switcher`, `tag`, `sender-check`, `scheduled`, `shortcuts`, `calendar`, `calendar-week`, `calendar-event`, `calendar-create`, `tasks`, `contacts-detail`, `contacts-new`, `contact-group`, `files`, `files-documents`, `files-grid`, `file-preview`, `settings`, `settings-appearance`, `addresses`, `filters`, `offline`, `backup`, `settings-templates`, `tabs`, `pro`, `pro-calendar`, `pro-composer`, `search-palette` |
 | `columns` | demo | `inbox-columns` (the one-line list as a table, #262) |
 | `phone` | demo | `phone-inbox`, `phone-message`, `phone-calendar` (390x844 at 3x) |
 | `pwa` | demo | `pwa/screenshot-1280x720.png`, `pwa/screenshot-540x720.png` for the web app manifest |

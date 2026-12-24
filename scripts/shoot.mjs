@@ -317,7 +317,7 @@ async function desktop(browser, theme) {
 
   // Settings: since 1.19.0 sixteen pages in three groups; themes, identities
   // and templates are sections inside them.
-  if (want("settings", "settings-appearance", "addresses", "filters", "offline", "backup", "settings-templates", "pro", "pro-calendar", "pro-composer", "search-palette") && await s.openSettings()) {
+  if (want("settings", "settings-appearance", "addresses", "filters", "offline", "backup", "settings-templates", "tabs", "pro", "pro-calendar", "pro-composer", "search-palette") && await s.openSettings()) {
     // Password & sign-in: the docs show it as the account's own panel.
     if (want("settings") && await s.settingsPage("Password & sign-in")) await s.shoot("settings");
     if (want("settings-appearance") && await s.settingsPage("Appearance")) await s.shoot("settings-appearance");
@@ -338,8 +338,8 @@ async function desktop(browser, theme) {
       }
     }
 
-    // Pro shell: the Layout switch takes the standard routes over.
-    if (want("pro", "pro-calendar", "pro-composer", "search-palette")) await pro(s);
+    // Tabs, the third interface layout: its shell takes the standard routes over.
+    if (want("tabs", "pro", "pro-calendar", "pro-composer", "search-palette")) await pro(s);
   }
 
   await ctx.close();
@@ -348,22 +348,31 @@ async function desktop(browser, theme) {
 
 async function pro(s) {
   if (!(await s.settingsPage("Appearance"))) return;
-  // The Pro switch is an advanced setting.
-  await s.showAdvanced();
-  await s.scrollToSection("experimental", "experimental");
-  const toggle = s.page.locator('[data-testid="setting-pro-interface"]').first();
-  await toggle.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
-  if (!(await toggle.count())) { s.misses.push("pro interface setting"); return; }
-  await toggle.scrollIntoViewIfNeeded().catch(() => {});
-  await toggle.click({ timeout: 5000 }).catch(() => s.misses.push("pro toggle"));
-  await s.page.locator('[role="tablist"]').first().waitFor({ state: "visible", timeout: 30000 }).catch(() => {});
+  await s.scrollToSection("layout", "layout");
+  if (!(await s.mustClick('[data-option-value="tabs"]', "tabs as the interface layout"))) return;
+  await s.page.locator('[data-pane-strip] [role="tab"]').first().waitFor({ state: "visible", timeout: 30000 }).catch(() => {});
   await sleep(2000);
-  await s.tryClick('button:has-text("Got it")', 1500);
-  if (!((await s.page.locator('[role="tablist"]').count()) > 0)) { s.misses.push("pro shell"); return; }
-  // Pro opens each app as a tab, without a page change.
+  // The tour's step that points at the tabs, once per device.
+  await s.tryClick('button:has-text("Finish")', 3000);
+  if (!((await s.page.locator('[data-pane-strip]').count()) > 0)) { s.misses.push("tabs"); return; }
+  // Each app opens as a tab, without a page change.
   for (const label of ["calendar", "contacts", "files"]) { await s.rail(label, 3500, { url: false }); }
   await s.tryClick('[role="tab"]:has-text("Mail")', 4000);
   await sleep(2500);
+  if (want("tabs")) {
+    // Two things at once: the list at the left, a message beside it.
+    const row = s.page.locator(`[data-tour="email-list"]:visible >> text=${F.rollbackThread.row}`).first();
+    await row.click({ button: "right", timeout: 5000 }).catch(() => s.misses.push("message row for the side"));
+    if (await s.mustClick('[role="menuitem"]:has-text("Open to the side")', "open to the side")) {
+      await sleep(3000);
+      // Beside another pane the welcome box stands over the list.
+      await s.tryClick('button:has-text("Got it"):visible', 3000);
+      await s.page.mouse.move(DESKTOP.width / 2, DESKTOP.height - 40);
+      await s.shoot("tabs", { moveMouse: false });
+      await s.page.locator('[data-pane-strip="split"] [data-tab-close]').first().click({ timeout: 3000 }).catch(() => {});
+      await sleep(1500);
+    }
+  }
   await s.page.locator(`text=${F.rollbackThread.row}`).first().click({ timeout: 5000 }).catch(() => {});
   await sleep(3000);
   if (want("pro")) await s.shoot("pro");
