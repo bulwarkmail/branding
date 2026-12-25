@@ -37,7 +37,7 @@ function standIns(map) {
 }
 export const BRANDED_HOST = "mail.meridianlabs.localhost"; // *.localhost: the only names that load in `next dev`
 
-const FEATURES = {
+export const FEATURES = {
   pluginsEnabled: true, pluginsUploadEnabled: false, requirePluginApproval: true,
   crossUnreadViewEnabled: true, crossStarredViewEnabled: true, crossAllViewEnabled: true, unifiedCrossAccountEnabled: true,
 };
@@ -49,7 +49,7 @@ const HOME_POLICY = {
 };
 
 /** Meridian Labs: locks, the organisation's signature, templates, external mail, scopes. */
-const ORG_POLICY = {
+export const ORG_POLICY = {
   restrictions: {
     density: { locked: true, value: "comfortable" },
     interfaceLayout: { locked: true, value: "default" },

@@ -1,0 +1,26 @@
+{
+	local_certs
+	auto_https disable_redirects
+	skip_install_trust
+}
+https://mail.example.com:443, https://mail.example.com:8500 {
+	reverse_proxy stalwart:8080
+}
+https://ai.example.com {
+	reverse_proxy docs-ai:8080
+}
+https://webmail.example.com:8501 {
+	reverse_proxy docs-demo:3000
+}
+https://webmail.example.com:8502 {
+	reverse_proxy docs-org:3000
+}
+https://webmail.example.com:8503 {
+	reverse_proxy docs-setup:3000
+}
+https://webmail.example.com:8504 {
+	reverse_proxy docs-real:3000
+}
+https://webmail.example.com:8505 {
+	reverse_proxy docs-updates:3000
+}
