@@ -1,0 +1,2 @@
+# Bash and the files copied into containers break with CRLF.
+* text eol=lf

@@ -4,6 +4,7 @@
 //   node scripts/docs/pictures.mjs                      # all, light and dark
 //   node scripts/docs/pictures.mjs --only push-on       # the scenes with these pictures
 //   node scripts/docs/pictures.mjs --theme dark
+//   node scripts/docs/pictures.mjs --instance demo,real # to split the work over machines
 //
 // Writes <theme>-<name>.webp and manifest.json to DOCS_OUT.
 import fs from "node:fs";
@@ -14,11 +15,13 @@ import { SCENES } from "./scenes.mjs";
 const args = process.argv.slice(2);
 const arg = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : null; };
 const only = arg("only")?.split(",");
+const instances = arg("instance")?.split(",");
 const themes = arg("theme") ? [arg("theme")] : ["light", "dark"];
-const scenes = SCENES.filter((s) => !only || s.names.some((n) => only.includes(n)));
+const scenes = SCENES.filter((s) => (!instances || instances.includes(s.instance)) && (!only || s.names.some((n) => only.includes(n))));
 const browsers = {};
 const jobs = [];
-for (const scene of scenes) {
+// The long ones first, so the others fill in beside them.
+for (const scene of [...scenes].sort((a, b) => !!b.serial - !!a.serial)) {
   const one = (theme) => async () => {
     const browser = await (browsers[scene.instance] ??= launch(scene.instance));
     await scene.run(browser, theme).catch((e) => { misses.push(`${theme} ${scene.names[0]}: ${e.message.split("\n")[0]}`); console.log(`  ! ${theme} ${scene.names[0]}: ${e.message.split("\n")[0]}`); });

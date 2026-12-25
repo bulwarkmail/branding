@@ -14,7 +14,7 @@ const PAGE = {
   mobile: "features/mobile", pwa: "features/pwa", email: "features/email", composing: "features/email/composing", search: "features/email/search",
   calendar: "features/calendar", ai: "features/ai-assistant", admin: "guides/admin", accounts: "guides/multi-account", security: "guides/account-security",
   plugins: "guides/plugins", market: "guides/marketplace", custom: "guides/customization", roundcube: "guides/migration/roundcube",
-  scopes: "guides/organisation/domains-and-groups", devices: "guides/organisation/device-policies", checks: "guides/organisation/send-checks",
+  scopes: "guides/organisation/domains-and-groups", devices: "guides/organisation/device-policies", offline: "guides/organisation/offline-mode", checks: "guides/organisation/send-checks",
   external: "guides/organisation/external-mail", signatures: "guides/organisation/signatures", updates: "deployment/updates", slots: "extensions/plugins/slots",
 };
 const MAIN = "main";
@@ -42,6 +42,9 @@ async function openMail(s, query, row) {
   await s.page.keyboard.type(query, { delay: 5 });
   await s.page.keyboard.press("Enter");
   await sleep(1200);
+  // The pointer off the list first: a hovered row fades its subject out under the buttons.
+  await s.page.mouse.move(s.page.viewportSize().width - 2, 2);
+  await sleep(300);
   return s.tap(`[data-tour="email-list"] >> text=${row}`, row, { wait: 1800 });
 }
 /** Nora on the throwaway Stalwart, signed in with her password. */
@@ -67,7 +70,7 @@ async function pushWorks(s) {
     Object.assign(PushManager.prototype, { getSubscription: async () => on, subscribe: async () => (on = sub) });
     try { Object.defineProperty(Notification, "permission", { get: () => "granted" }); Notification.requestPermission = async () => "granted"; } catch { /* fixed */ }
   });
-  const subs = [{ id: "p2", deviceClientId: "bulwark-other", expires: new Date(Date.now() + 6e8).toISOString(), types: [] }];
+  const subs = [{ id: "p2", deviceClientId: "4c1e90ab7d52", expires: new Date(Date.now() + 6e8).toISOString(), types: [] }];
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
   await s.page.context().route(/\/api\/push\/(vapid|register|active|verify|web|jmap)/, (route) => {
     const url = route.request().url();
@@ -101,7 +104,7 @@ export const SCENES = [
     const title = s.page.getByRole("heading").first();
     const head = s.page.getByRole("heading").nth(1);
     const go = (n) => s.page.getByRole("button", { name: n, exact: true }).first();
-    const near = { x: 34, y: 24 };
+    const near = { x: 46, y: 24 };
     await s.picture("setup-token", { page: PAGE.install, heading: "Quickest path: Docker + setup wizard", alt: "The setup wizard's first screen with the setup token pasted into the field", around: [title, field, go("Continue")], pad: near,
       markers: [{ at: field, side: "left", dx: -3, text: "The setup token from the container's log" }, { at: go("Continue"), side: "left", dx: -5, text: "Checks the token and opens the first step" }] });
     await s.fill(field, token, "token");
@@ -127,11 +130,11 @@ export const SCENES = [
     await s.fill(under("OAuth issuer URL"), "https://login.example.com/realms/mail", "issuer");
     const uris = s.page.locator("code").filter({ hasText: "/auth/callback" }).first();
     await s.picture("setup-sign-in", { page: PAGE.install, heading: "Quickest path: Docker + setup wizard", alt: "The wizard's Sign-in step with single sign-on turned on, the client ID and issuer URL filled in and the redirect URI to register", around: [title, sso, under("OAuth client ID"), go("Next")], pad: near,
-      markers: [{ at: sso, side: "left", dx: -5, text: "Turns on single sign-on. Leave it off to sign in with mail passwords only" }, { at: under("OAuth client ID"), side: "left", dx: -3, text: "From your identity provider" }, { at: uris, side: "left", dx: -3, text: "Register this address at the provider" }] });
+      markers: [{ at: sso, side: "left", dx: -5, text: "Turns on single sign-on. Leave it off to sign in with mail passwords only" }, { at: uris, side: "left", dx: -3, text: "Register this address at the provider" }, { at: under("OAuth client ID"), side: "left", dx: -3, text: "From your identity provider" }] });
     const list = uris.locator("xpath=ancestor::ul[1]");
     const all = s.page.getByRole("button", { name: /Show all/i }).first();
-    await s.picture("sso-redirect-uris", { page: PAGE.auth, heading: "External identity providers", alt: "The list of redirect URIs with one address per language and a button to copy it", around: [list.locator("xpath=.."), list], pad: { x: 34, y: 8 },
-      markers: [{ at: uris, side: "left", dx: -3, text: "The address to register at the identity provider" }, { at: uris.locator("xpath=following::button[1]"), side: "left", dx: -3, text: "Copies it" }, { at: all, side: "right", dx: 3, text: "Shows the addresses for the other languages" }] });
+    await s.picture("sso-redirect-uris", { page: PAGE.auth, heading: "External identity providers", alt: "The list of redirect URIs with one address per language and a button to copy it", around: [list.locator("xpath=.."), list], pad: { x: 46, y: 8 },
+      markers: [{ at: uris, side: "left", dx: -3, text: "The address to register at the identity provider" }, { at: all, side: "right", dx: 3, text: "Shows the addresses for the other languages" }] });
     await s.tap(sso, "OAuth switch off");
     await s.tap(go("Next"), "Next to password", { wait: 1500 });
     const pw = s.page.locator('input[type="password"]');
@@ -155,7 +158,7 @@ export const SCENES = [
     await s.page.locator("body").click({ position: { x: 5, y: 5 } });
     const logo = s.page.locator("main img, form img, img").first();
     await s.picture("login-card-sso", { page: PAGE.auth, heading: "OAuth 2.0 / OpenID Connect", alt: "The login page with the email and password fields and the Sign in with SSO button", around: [logo, signIn, sso], pad: { x: 90, top: 52, bottom: 52 }, width: 480,
-      markers: [{ at: signIn, side: "left", dx: -36, text: "Signs in with the mail password" }, { at: sso, side: "left", dx: -36, text: "Goes to your identity provider" }] });
+      markers: [{ at: signIn, side: "left", dx: -26, text: "Signs in with the mail password" }, { at: sso, side: "left", dx: -26, text: "Goes to your identity provider" }] });
     await s.close();
   } },
   { instance: "real", names: ["admin-single-sign-on", "stalwart-sso-setup", "admin-groups"], async run(browser, theme) {
@@ -184,8 +187,8 @@ export const SCENES = [
     await sleep(300);
     const own = s.page.locator('[data-testid="own-groups"]');
     const mode = sec.locator("select").first();
-    await s.picture("admin-groups", { page: PAGE.admin, heading: "Admin groups", alt: "Admin access on the Authentication page: the group mail-admins is entered, and the line below says which groups the provider reports for nora@example.com", around: [sec.getByText("Admin groups", { exact: true }), add, row, own], pad: { x: 26, y: 18 },
-      markers: [{ at: row, side: "left", dx: -3, text: "The group's name, exactly as the provider sends it" }, { at: own, side: "left", dx: -3, text: "The groups the provider reports for your own sign-in. The name has to be in here" }] });
+    await s.picture("admin-groups", { page: PAGE.admin, heading: "Admin groups", alt: "Admin access on the Authentication page: the group mail-admins is entered, and the line below says which groups the provider reports for nora@example.com", around: [sec.getByText("Admin groups", { exact: true }), add, row, own], pad: { x: 24, y: 18 },
+      markers: [{ at: row, side: "inside", dx: -4, text: "The group's name, exactly as the provider sends it" }, { at: own, side: "after", dx: 2, text: "The groups the provider reports for your own sign-in. The name has to be in here" }] });
     void mode;
     await s.close();
   } },
@@ -193,13 +196,13 @@ export const SCENES = [
   // ── What a user sees on the throwaway Stalwart ─────────────────────────
   { instance: "real", serial: true, names: ["account-password", "two-step-setup", "app-passwords", "link-phone-qr"], async run(browser, theme) {
     const s = await nora(browser, theme, { height: 1300 });
-    if (!(await s.settings("Password & sign-in"))) return s.close();
+    if (!(await s.settings("Password & sign-in", { advanced: true }))) return s.close();
     const pw = main(s).locator('input[type="password"]').first();
     await s.see(pw, 15000);
     const change = buttonIn(main(s), "Change password");
     const two = main(s).getByRole("switch").first();
-    await s.picture("account-password", { page: PAGE.security, heading: "Password management", alt: "Password & sign-in in Settings with the fields to change the password and the switch for two-step sign-in", around: [s.section("signin").getByText("Account security").first(), change, two, main(s).getByText(/type a code from an app/).first()], pad: { x: 26, y: 16 },
-      markers: [{ at: pw, side: "left", dx: -3, text: "Your current password, then the new one twice" }, { at: two, side: "left", dx: -3, text: "Asks for a code from your phone at sign-in" }] });
+    await s.picture("account-password", { page: PAGE.security, heading: "Password management", alt: "Password & sign-in in Settings with the fields to change the password and the switch for two-step sign-in", around: [s.section("signin").getByText("Account security").first(), change, two, main(s).getByText(/type a code from an app/).first()], pad: { x: 24, y: 16 },
+      markers: [{ at: pw, side: "inside", dx: -28, text: "Your current password, then the new one twice" }, { at: two, side: "left", dx: -3, text: "Asks for a code from your phone at sign-in" }] });
     await s.tap(two, "two-step switch", { wait: 1500 });
     const qr = s.page.getByAltText("TOTP QR code").first();
     if (await s.see(qr, 8000)) {
@@ -221,12 +224,19 @@ export const SCENES = [
       const title = text(s, "Link the mobile app");
       const copy = main(s).getByRole("button", { name: /Copy/ }).first();
       await s.show(phoneQr);
-      await s.picture("link-phone-qr", { page: PAGE.mobile, heading: "Link the app from the webmail", alt: "Link the mobile app in Settings with the QR code shown and the sign-in link below it", around: [title, phoneQr.locator("xpath=ancestor::div[.//button][1]"), main(s).getByText(/No camera/).first()], pad: { x: 26, y: 18 },
+      await s.picture("link-phone-qr", { page: PAGE.mobile, heading: "Link the app from the webmail", alt: "Link the mobile app in Settings with the QR code shown and the sign-in link below it", around: [title, phoneQr.locator("xpath=ancestor::div[.//button][1]"), main(s).getByText(/No camera/).first()], pad: { x: 24, y: 18 },
         markers: [{ at: phoneQr, side: "left", dx: -6, text: "Scan it in the app with Scan a sign-in code" }, { at: copy, side: "right", dx: 3, text: "Without a camera, copy the link and paste it in the app" }] });
     } else await s.miss("phone QR code");
-    const apps = main(s).getByText(/^App passwords?$/).last();
-    await s.show(apps, "start");
-    await s.miss("app passwords explore");
+    const apps = main(s).getByText("App passwords", { exact: true }).last();
+    await s.tap(apps.locator("xpath=following::button[normalize-space()='New app password'][1]"), "New app password", { wait: 700 });
+    await s.tap(apps.locator("xpath=following::button[normalize-space()='More options'][1]"), "More options", { wait: 500 });
+    const create = main(s).getByRole("button", { name: "Create", exact: true }).first();
+    const app = main(s).getByPlaceholder(/Thunderbird/).first(), ips = main(s).locator("textarea").first();
+    await app.fill("Thunderbird on the laptop").catch(() => s.miss("app name"));
+    await ips.fill("192.0.2.0/24").catch(() => s.miss("allowed addresses"));
+    await s.show(create, "center");
+    await s.picture("app-passwords", { page: PAGE.security, heading: "App passwords", alt: "A new app password in Settings, named Thunderbird on the laptop and limited to the addresses 192.0.2.0/24", around: [apps, app, ips, create, apps.locator("xpath=following::p[1]")], pad: { x: 24, y: 18 },
+      markers: [{ at: app, side: "inside", dx: -8, text: "A name that tells you later which app it was for" }, { at: ips, side: "inside", dx: -8, text: "Optional: works from these addresses only" }, { at: create, side: "right", dx: 90, text: "Shows the password once. Copy it into the app" }] });
     await s.close();
   } },
   { instance: "real", names: ["push-on"], async run(browser, theme) {
@@ -239,9 +249,9 @@ export const SCENES = [
     if ((await on.getAttribute("aria-checked").catch(() => "")) !== "true") await s.tap(on, "push switch", { wait: 3000 });
     if (!(await s.see(text(s, "Active on this device"), 10000))) await s.miss("push did not turn on");
     await s.show(sec, "center");
-    const relay = text(s, "Notification service"), device = text(s, "This device");
-    await s.picture("push-on", { page: PAGE.mobile, heading: "In the browser", alt: "Settings, Notifications with push turned on: the switch is on, the notification service is chosen and this device is in the list", around: [sec.getByText(/^Notifications when/).first(), on, s.section("devices"), device], pad: { x: 26, y: 18 },
-      markers: [{ at: on, side: "left", dx: -3, text: "On for this browser" }, { at: main(s).getByText("Notification service", { exact: true }).first().locator("xpath=following::button[1]"), side: "left", dx: -3, text: "The relay that passes the notifications on. Shows with advanced settings" }, { at: device, side: "after", dx: 90, text: "Every device that gets notifications. Remove one you no longer use" }] });
+    const device = s.section("devices").getByText(/^This device/).first();
+    await s.picture("push-on", { page: PAGE.mobile, heading: "In the browser", alt: "Settings, Notifications with push turned on: the switch is on, the notification service is chosen and this device is in the list", around: [sec.getByText(/^Notifications when/).first(), on, s.section("devices"), device], pad: { x: 24, y: 18 },
+      markers: [{ at: text(s, "Turn on for this device"), side: "after", dx: 2, text: "On for this browser" }, { at: main(s).getByText("Notification service", { exact: true }).first().locator("xpath=following::*[self::select or @role='combobox' or @aria-haspopup='listbox'][1]"), side: "left", dx: -3, text: "The relay that passes the notifications on. Shows with advanced settings" }, { at: device, side: "after", dx: 130, text: "Every device that gets notifications. Remove one you no longer use" }] });
     await s.close();
   } },
   { instance: "real", names: ["push-iphone-browser", "push-iphone-installed"], async run(browser, theme) {
@@ -258,8 +268,8 @@ export const SCENES = [
       const hint = main(s).getByText(/On iPhone and iPad|On iOS/).first();
       await s.picture(installed ? "push-iphone-installed" : "push-iphone-browser", { page: PAGE.mobile, heading: "In the browser",
         alt: installed ? "Notifications on an iPhone with the webmail opened from the Home Screen: the switch Turn on for this device is on" : "Notifications on an iPhone in Safari: the switch can't be used, and the text says to add the website to the Home Screen first",
-        around: [sec.getByText(/^Notifications when/).first(), installed ? text(s, "Active on this device") : hint], pad: { x: 16, y: 20 }, width: 390,
-        markers: [installed ? { at: on, side: "left", dx: -3, text: "Opened from the Home Screen, the switch works" } : { at: on, side: "left", dx: -3, text: "Off in Safari until the website is on the Home Screen" }] });
+        around: [sec.getByText(/^Notifications when/).first(), installed ? text(s, "Active on this device") : hint, on], pad: { x: 16, y: 20 }, width: 390,
+        markers: [installed ? { at: on, side: "right", dx: 3, text: "Opened from the Home Screen, the switch works" } : { at: on, side: "right", dx: 3, text: "Off in Safari until the website is on the Home Screen" }] });
       await s.close();
     }
   } },
@@ -273,6 +283,7 @@ export const SCENES = [
     const item = text(s, "Translate"), risk = main(s).getByText(/high-risk permissions/).first();
     await s.picture("admin-plugin-list", { page: PAGE.plugins, heading: "Admin console", alt: "The Plugins page in the admin console with three installed plugins, a warning about high-risk permissions and a switch for each", around: [title, upload, text(s, "Installed plugins"), text(s, "AI Assistant").locator("xpath=ancestor::*[self::li or contains(@class,'border')][1]")], pad: { x: 20, y: 18 },
       markers: [{ at: upload, side: "bottom", dy: 8, text: "Installs a plugin from a ZIP file" }, { at: risk, side: "right", dx: 4, text: "The plugin may do something sensitive. Open it to see what" }, { at: item.locator("xpath=following::*[@role='switch'][1]"), side: "top", dy: 2, text: "Turns the plugin on or off for everyone" }] });
+    await s.page.setViewportSize({ width: 1280, height: 1100 });
     await s.admin("marketplace");
     await sleep(1500);
     await s.tap(main(s).getByRole("button", { name: "Plugins", exact: true }).or(main(s).getByRole("tab", { name: "Plugins", exact: true })).first(), "Plugins filter", { wait: 1200 });
@@ -280,8 +291,8 @@ export const SCENES = [
     await sleep(2500);
     const cards = main(s).getByRole("button", { name: /Quick install|Installed/ });
     const details = main(s).getByText("Details", { exact: true });
-    await s.picture("marketplace-install", { page: PAGE.market, heading: "Using the marketplace", alt: "The Marketplace page in the admin console, filtered to plugins and sorted by downloads, with the first extensions and their Quick install buttons", around: [main(s).getByRole("heading", { name: "Marketplace" }).first(), main(s).getByText("Open directory").first(), cards.nth(0), cards.nth(1), details.nth(0)], pad: { x: 20, top: 18, bottom: 26 },
-      markers: [{ at: main(s).getByText("Themes", { exact: true }).first(), side: "bottom", dy: 12, text: "Show plugins or themes only" }, { at: details.nth(0), side: "before", dx: -1, text: "Opens the description, permissions and changelog" }, { at: main(s).getByRole("button", { name: /Quick install/ }).first(), side: "right", dx: 3, text: "Installs it" }] });
+    await s.picture("marketplace-install", { page: PAGE.market, heading: "Using the marketplace", alt: "The Marketplace page in the admin console, filtered to plugins and sorted by downloads, with the first extensions and their Quick install buttons", around: [main(s).getByRole("heading", { name: "Marketplace" }).first(), main(s).getByText("Open directory").first(), cards.nth(0), cards.nth(1), details.nth(0)], pad: { x: 16, top: 18, bottom: 26 },
+      markers: [{ at: main(s).getByText("Themes", { exact: true }).first(), side: "bottom", dy: 12, text: "Show plugins or themes only" }, { at: details.nth(1), side: "bottom", dy: 6, text: "Opens the description, permissions and changelog" }, { at: main(s).getByRole("button", { name: /Quick install/ }).first(), side: "right", dx: 3, text: "Installs it" }] });
     await s.close();
   } },
 
@@ -292,9 +303,10 @@ export const SCENES = [
     if (await s.settings("Filters", { advanced: true })) {
       const add = main(s).getByText("New rule").first(), last = text(s, "Newsletters out of the inbox");
       const code = s.l('[data-testid="filter-raw-editor"]');
-      await s.picture("filter-rules", { page: PAGE.email, heading: "Filters", alt: "Settings, Filters: each rule is a sentence with a switch at its end", around: [add, main(s).getByText(/Rules that sort new mail/).first(), last, switchOf(s, "Beacon mail gets its tag")], pad: { x: 26, top: 18, bottom: 34 },
-        markers: [{ at: add, side: "left", dx: -3, text: "Makes a new rule" }, { at: text(s, "Receipts and invoices"), side: "after", text: "Click a rule to change it" }, { at: switchOf(s, "Receipts and invoices"), side: "left", dx: -3, text: "Turns the rule off without deleting it" }] });
+      await s.picture("filter-rules", { page: PAGE.email, heading: "Filters", alt: "Settings, Filters: each rule is a sentence with a switch at its end", around: [add, main(s).getByText(/Rules that sort new mail/).first(), last, switchOf(s, "Beacon mail gets its tag")], pad: { x: 24, top: 18, bottom: 34 },
+        markers: [{ at: add, side: "left", dx: -3, text: "Makes a new rule" }, { at: text(s, "Receipts and invoices"), side: "after", dx: 320, text: "Click a rule to change it" }, { at: switchOf(s, "Receipts and invoices"), side: "left", dx: -3, text: "Turns the rule off without deleting it" }] });
       await s.tap(code, "Sieve editor", { wait: 1000 });
+      await s.page.setViewportSize({ width: 740, height: 900 });
       const dlg = s.page.getByRole("dialog").first();
       const area = dlg.locator("textarea, .cm-content").first();
       await area.click().catch(() => s.miss("Sieve field"));
@@ -306,6 +318,7 @@ export const SCENES = [
       const good = dlg.getByText("The code has no mistakes").first();
       await s.picture("sieve-check", { page: PAGE.roundcube, heading: "By copying the script", alt: "The dialog Filter rules as code with a pasted Sieve script and the line The code has no mistakes", around: [dlg], pad: 12, width: 0,
         markers: [{ at: area, side: "inside", dx: -8, text: "Paste the script here" }, { at: dlg.getByRole("button", { name: /^Check/ }).first(), side: "right", dx: 3, text: "Checks it on the mail server" }, { at: good, side: "after", dx: 3, text: "Save once it says this" }] });
+      await s.page.setViewportSize({ width: 1040, height: 1200 });
       await s.page.keyboard.press("Escape");
       await s.tap('[role="alertdialog"] button:text-is("Discard"), [role="dialog"] button:text-is("Discard")', "", { ms: 1500, optional: true });
       await s.tap('[role="dialog"] button:text-is("Cancel")', "", { ms: 1000, optional: true });
@@ -314,8 +327,8 @@ export const SCENES = [
       const sec = s.section("addresses");
       await s.show(sec, "start");
       const who = sec.getByText("support@meridianlabs.example").first();
-      await s.picture("address-details", { page: PAGE.composing, heading: "Signatures", alt: "Addresses and signatures in Settings: the list of addresses, and the chosen one's name, signature and reply-to address beside it", around: [sec.getByText("Addresses and signatures").first(), sec.getByRole("button", { name: /Add address/ }).first(), sec.getByText("Reply-to address").first()], pad: { x: 26, top: 18, bottom: 34 },
-        markers: [{ at: who, side: "bottom", dy: 14, text: "Pick an address" }, { at: sec.getByText("Signature", { exact: true }).first(), side: "before", dx: 0, text: "Its signature. Every address has its own" }, { at: sec.getByText("Reply-to address").first(), side: "before", dx: 0, text: "Where replies go, if not to the address itself" }] });
+      await s.picture("address-details", { page: PAGE.composing, heading: "Signatures", alt: "Addresses and signatures in Settings: the list of addresses, and the chosen one's name, signature and reply-to address beside it", around: [sec.getByText("Addresses and signatures").first(), sec.getByRole("button", { name: /Add address/ }).first(), sec.getByText("Reply-to address").first()], pad: { x: 24, top: 18, bottom: 12 },
+        markers: [{ at: who, side: "bottom", dy: 14, text: "Pick an address" }, { at: sec.getByText("Signature", { exact: true }).first().locator("xpath=following::select[1]"), side: "right", dx: 0, text: "Its signature. Every address has its own" }, { at: sec.getByText("Reply-to address").first().locator("xpath=following::input[1]"), side: "inside", dx: -6, text: "Where replies go, if not to the address itself" }] });
     }
     await s.close();
   } },
@@ -331,8 +344,8 @@ export const SCENES = [
       markers: [{ at: list.getByText("No tags", { exact: true }).first(), side: "after", dx: 12, text: "Narrow the results with one click" }, { at: list.getByText("Subject", { exact: true }).first(), side: "after", dx: 2, text: "Fill in only what you know" }, { at: save, side: "right", dx: 3, text: "Keeps the search in the sidebar" }] });
     await s.tap('[data-testid="account-switcher"]:visible, button:has-text("nora@meridianlabs"):visible', "account menu", { wait: 800 });
     const every = s.l('[data-testid="all-accounts"]'), more = s.l('[data-testid="add-account"]'), mine = s.l('[data-testid="account-option"]');
-    await s.picture("account-menu", { page: PAGE.accounts, heading: "Switching accounts", alt: "The account menu with All accounts, two accounts with their unread counts, the star on the default account, and Add account", around: [every, more, s.page.getByText("Sign out of all accounts").first()], pad: { x: 20, y: 16 }, width: 380,
-      markers: [{ at: every.getByText("All accounts").first(), side: "after", dx: 2, text: "One list for the mail of all accounts" }, { at: mine.locator("svg").first(), side: "right", dx: 2, text: "The star marks the default account" }, { at: more, side: "inside", dx: -6, text: "Signs in to another account" }] });
+    await s.picture("account-menu", { page: PAGE.accounts, heading: "Switching accounts", alt: "The account menu with All accounts, two accounts with their unread counts, the star on the default account, and Add account", around: [every, more, s.page.getByText("Sign out of all accounts").first()], pad: { x: 4, y: 4 }, width: 0,
+      markers: [{ at: every.getByText("All accounts").first(), side: "after", dx: 2, text: "One list for the mail of all accounts" }, { at: mine.locator("svg").last(), side: "right", dx: 2, text: "The star marks the default account" }, { at: more, side: "inside", dx: -6, text: "Signs in to another account" }] });
     await s.close();
   } },
   { instance: "demo", names: ["find-a-time"], async run(browser, theme) {
@@ -353,31 +366,55 @@ export const SCENES = [
     await s.show('[data-testid="scheduling-timeline"]');
     const line = s.l('[data-testid="scheduling-timeline"]');
     const free = s.page.getByText(/Everyone is free/).first(), busy = s.page.getByText(/ is busy /).first();
-    await s.picture("find-a-time", { page: PAGE.calendar, heading: "Find a time", alt: "Availability in the event editor: a line per person with the busy times in grey, a frame around the chosen time, who is busy then, and the times when everyone is free", around: [s.page.getByText("Availability", { exact: true }).first(), line, free], pad: { x: 26, y: 16 }, width: 400,
+    await s.picture("find-a-time", { page: PAGE.calendar, heading: "Find a time", alt: "Availability in the event editor: a line per person with the busy times in grey, a frame around the chosen time, who is busy then, and the times when everyone is free", around: [s.page.getByText("Availability", { exact: true }).first(), line, free], pad: { x: 24, y: 16 }, width: 400,
       markers: [{ at: s.page.getByText("Bob Chen", { exact: true }).last(), side: "after", dx: 0, text: "Grey is busy. The frame is the time you picked" }, { at: busy, side: "after", dx: 2, text: "Who can't make it" }, { at: free, side: "after", dx: 2, text: "Click a time to take it" }] });
     await s.close();
   } },
-  { instance: "real", serial: true, names: ["assistant-panel", "plugin-places", "assistant-change-key"], async run(browser, theme) {
+  { instance: "real", serial: true, names: ["assistant-panel", "assistant-change-key"], async run(browser, theme) {
     const key = async (value) => (await new Admin("real").signIn()).call("PUT", "/api/admin/plugins/ai-assistant/config", { key: "openaiKey", value });
     await key("docs-pictures");
-    const s = await nora(browser, theme, { admin: true, width: 1360, height: 820 });
+    const s = await nora(browser, theme, { admin: true, width: 1500, height: 720 });
     await s.tap('button:has-text("Not now")', "", { ms: 1500, optional: true });
     await s.tap('[data-tour="email-list"] >> text=Beacon launch: three things', "Alice's mail", { wait: 1500 });
     await s.tap("[data-plugin-panel-toggle]", "assistant panel", { ms: 30000, wait: 2000 });
     const panel = s.l("[data-plugin-detail-panel]");
     const frame = s.page.frameLocator('[data-plugin-detail-panel] iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])');
     const input = frame.getByRole("textbox", { name: "Message to the assistant" });
-    if (!(await s.see(input, 40000))) { await s.miss("assistant input"); return s.close(); }
+    if (!(await s.see(input, 12000))) await s.tap("[data-plugin-panel-toggle]", "assistant panel again", { wait: 1500 });
+    if (!(await s.see(input, 20000))) { await s.miss("assistant input"); return s.close(); }
     const ask = async (q) => { await input.fill(q); await input.press("Enter"); await s.tap(frame.getByRole("button", { name: "Continue", exact: true }), "", { ms: 5000, optional: true }); await sleep(3000); };
     await ask("What does Alice need from me?");
-    await s.miss("assistant explore");
-    void panel;
+    await input.blur().catch(() => {});
+    let title = frame.getByText("AI assistant", { exact: true }).first();
+    if (!(await title.count())) title = s.page.getByText(/^AI assistant$/i).filter({ visible: true }).first();
+    await s.picture("assistant-panel", { page: PAGE.ai, heading: "Where you find it", alt: "An open message from Alice with the AI assistant's panel beside it: the question What does Alice need from me? and the answer as a list", around: [panel, s.page.getByRole("heading", { name: /Beacon launch/ }).first()], pad: { left: 20, right: 0, top: 14, bottom: 0 },
+      markers: [{ at: title, side: "after", dx: 3, text: "The panel beside the message" }, { at: frame.getByText(/The go\/no-go review is/).first(), side: "bottom", dy: 12, dx: 60, text: "The answer, from the open message" }, { at: input, side: "top", dy: -42, text: "What goes along with the next question" }] });
     await key("expired");
     await ask("And by when?");
-    await s.miss("assistant key explore");
+    await s.page.setViewportSize({ width: 1500, height: 940 }); // the whole dialog, without scrolling
+    await sleep(800);
     await s.tap(frame.getByRole("button", { name: "Change key" }).last(), "Change key", { wait: 2500 });
-    await s.miss("change key explore");
+    const box = s.page.getByText("Change the API key", { exact: true }).filter({ visible: true }).first().locator("xpath=ancestor::*[contains(@class,'rounded') and .//iframe][1]");
+    const inBox = box.frameLocator("iframe").first();
+    await inBox.locator(":focus").blur().catch(() => {});
+    await s.page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+    await s.picture("assistant-change-key", { page: PAGE.ai, heading: "Changing the key from an error", alt: "The dialog Change the API key with the choices For everyone and Only for me", around: [box], pad: 12, width: 0,
+      markers: [{ at: inBox.getByRole("button", { name: "Open admin settings" }), side: "right", dx: 3, text: "Changes the key for all users. Only admins see this" }, { at: inBox.getByRole("button", { name: "Enter key" }), side: "right", dx: 3, text: "Uses a key of your own" }] });
     await key("docs-pictures");
+    await s.close();
+  } },
+  { instance: "real", names: ["plugin-places"], async run(browser, theme) {
+    const s = await nora(browser, theme, { width: 1600, height: 900 });
+    await s.tap('button:has-text("Not now")', "", { ms: 1500, optional: true });
+    await compose(s, { to: "alice@example.com", subject: "Rollback plan for Thursday", body: "Hi Alice,\n\nthe rollback plan is attached. Ahmed watches the dashboard, and the soak test numbers are next to the budget now.\n\nNora" });
+    const button = s.page.getByRole("button", { name: /^(AI )?Assistant$/ }).filter({ visible: true }).first();
+    const panel = s.l('[data-composer-sidebar="right"]');
+    if (!(await s.see(panel, 3000))) await s.tap(button, "Assistant in the composer", { ms: 20000, wait: 3000 });
+    await s.see(panel, 15000);
+    await sleep(2500);
+    await s.page.evaluate(() => document.activeElement?.blur());
+    await s.picture("plugin-places", { page: PAGE.slots, heading: "Slot catalog", alt: "The whole window while writing a message, with three places plugins draw in: a section in the mail sidebar, a button in the composer's tools row and a panel beside the composer", whole: true,
+      markers: [{ at: s.page.getByText("Agenda", { exact: true }).first(), side: "after", dx: 4, text: "sidebar-section, below the folders" }, { at: button, side: "bottom", dy: 0, text: "composer-toolbar-actions, a button in the tools row" }, { at: panel, side: "center", dy: 60, text: "composer-sidebar-right, a panel beside the message" }] });
     await s.close();
   } },
 
@@ -392,7 +429,7 @@ export const SCENES = [
       markers: [{ at: scopeIn(feats), side: "right", dx: 2, text: "Who the switches count for" }, { at: switchOf(s, "Sidebar apps"), side: "left", dx: -3, text: "Off: users don't see this feature" }] });
     await s.show(locks, "start");
     const lock = (n) => locks.getByText("Density", { exact: true }).first().locator(`xpath=following::input[@type='checkbox'][${n}]`);
-    await s.picture("setting-lock", { page: PAGE.admin, heading: "Features and settings", alt: "Locked settings in the admin console: Density is locked to Comfortable and Interface layout to Default", around: [locks.getByText("Locked settings", { exact: true }).first(), scopeIn(locks), locks.getByText("Interface layout", { exact: true }).first(), lock(2)], pad: { x: 24, top: 18, bottom: 26 }, 
+    await s.picture("setting-lock", { page: PAGE.admin, heading: "Features and settings", alt: "Locked settings in the admin console: Density is locked to Comfortable and Interface layout to Default", around: [locks.getByText("Locked settings", { exact: true }).first(), scopeIn(locks), locks.getByText("Interface layout", { exact: true }).first(), lock(2), locks.getByText("Manage domains and groups").first()], pad: { x: 24, top: 18, bottom: 26 }, 
       markers: [{ at: scopeIn(locks), side: "right", dx: 2, text: "Everyone, or one domain or group" }, { at: lock(1), side: "left", dx: -1, text: "Lock: users get this value and can't change it" }, { at: lock(2), side: "top", dy: -3, text: "Hide: users don't see the setting at all" }] });
     await s.admin("org-devices");
     const offline = main(s).getByText("Don't let people keep mail on their devices").first();
@@ -400,26 +437,26 @@ export const SCENES = [
       markers: [{ at: scopeIn(main(s)), side: "right", dx: 2, text: "Who the switches count for" }, { at: switchOf(s, "No downloads"), side: "left", dx: -3, text: "On: attachments open in the preview only" }] });
     const block = offline.locator("xpath=ancestor::*[@data-settings-section][1]");
     await s.show(block, "center");
-    await s.picture("device-offline", { page: PAGE.devices, heading: "Offline mode", alt: "Offline mode on the Devices page: people may keep mail for 30 days, up to 25 MB per file and 500 MB per account", around: [block], pad: wide,
+    await s.picture("device-offline", { page: PAGE.offline, heading: "Forbid it", alt: "Offline mode on the Devices page: people may keep mail for 30 days, up to 25 MB per file and 500 MB per account", around: [block], pad: wide,
       markers: [{ at: switchOf(s, "Don't let people keep mail on their devices"), side: "left", dx: -3, text: "On: nobody keeps mail on a device" }, { at: inputOf(s, "Keep mail for at most"), side: "left", dx: -3, text: "How far back the kept mail goes" }] });
     await s.admin("org-signatures");
     const html = main(s).locator("textarea").first(), chipName = main(s).getByText("{phone}", { exact: true }).last();
     await s.picture("org-signature", { page: PAGE.signatures, heading: "Set up a signature", alt: "The Signatures page in the admin console with an HTML signature, its plain-text version and the list of placeholders", around: [text(s, "HTML signature"), html, main(s).getByText("mobile number the user fills in").first(), chipName], pad: wide,
-      markers: [{ at: html, side: "inside", dx: -12, dy: 8, text: "The signature, with placeholders for each user's details" }, { at: text(s, "Placeholders"), side: "after", dx: 2, text: "Click one to insert it at the cursor" }] });
+      markers: [{ at: html, side: "inside", dx: -12, dy: 8, text: "The signature, with placeholders for each user's details" }, { at: text(s, "Placeholders"), side: "after", dx: 275, text: "Click one to insert it at the cursor" }] });
     const preview = text(s, "Preview"), row = main(s).getByText(/Lock: users can't change signatures/).first();
     await s.show(row, "center");
-    await s.picture("org-signature-lock", { page: PAGE.signatures, heading: "Lock or hide it", alt: "The preview of the organisation signature for Alex Example, and the Signatures row with Lock ticked", around: [preview, row, html.locator("xpath=following::input[@type='checkbox'][1]"), row.locator("xpath=following::input[@type='checkbox'][2] | preceding::input[@type='checkbox'][1]").first()], pad: wide,
-      markers: [{ at: preview, side: "after", dx: 2, text: "What a user's signature looks like" }, { at: text(s, "Signatures").locator("xpath=following::input[@type='checkbox'][1]"), side: "left", dx: -3, text: "Lock: replaces every user's own signature" }] });
+    await s.picture("org-signature-lock", { page: PAGE.signatures, heading: "Lock or hide it", alt: "The preview of the organisation signature for Alex Example, and the Signatures row with Lock ticked", around: [preview, row, main(s).getByText("For a user who filled in no details").first(), main(s).getByText("Hide", { exact: true }).last()], pad: wide,
+      markers: [{ at: preview, side: "after", dx: 2, text: "What a user's signature looks like" }, { at: html.locator("xpath=following::input[@type='checkbox'][2]"), side: "left", dx: -2, text: "Lock: replaces every user's own signature" }] });
     await s.admin("branding");
     const images = s.section("images"), fav = images.getByText("Favicon", { exact: true }).first();
     await s.show(images, "start");
     await s.picture("branding-logos", { page: PAGE.custom, heading: "Customization", alt: "Images and logos on the Branding page: favicon, app logo and login logo are uploaded, each with a small preview", around: [images], pad: wide,
-      markers: [{ at: fav.locator("xpath=following::input[not(@type='file')][1]"), side: "inside", dx: -8, text: "Or type the address of a picture" }, { at: fav.locator("xpath=following::button[1]"), side: "bottom", dy: 6, dx: -130, text: "Upload a file, up to 2 MB" }, { at: images.locator("img").nth(1), side: "left", dx: -36, text: "The logo as users see it" }] });
+      markers: [{ at: fav.locator("xpath=following::input[not(@type='file')][1]"), side: "bottom", dy: -2, text: "The address of a picture, if you don't upload one" }, { at: fav.locator("xpath=following::input[not(@type='file')][1]/following::button[1]"), side: "top", dy: 2, text: "Uploads a file, up to 2 MB" }, { at: images.locator("img").first(), side: "left", dx: -38, text: "The logo as users see it" }] });
     await s.admin("plugins");
     await s.tap(text(s, "Send Checks"), "Send Checks page", { wait: 1500 });
     const iban = text(s, "IBANs"), outside = switchOf(s, "Payment card numbers");
     await s.show(iban, "center");
-    await s.picture("send-check-rules", { page: PAGE.checks, heading: "Rules", alt: "The rules for IBANs and payment card numbers on the plugin's page: both warn, and only when a recipient is outside the organisation", around: [iban, iban.locator("xpath=following::*[@role='combobox' or self::select or @aria-haspopup='listbox'][1]"), outside, main(s).getByText("Only outside the organisation").nth(1)], pad: { x: 24, top: 18, bottom: 24 },
+    await s.picture("send-check-rules", { page: PAGE.checks, heading: "Rules", alt: "The rules for IBANs and payment card numbers on the plugin's page: both warn, and only when a recipient is outside the organisation", around: [iban, iban.locator("xpath=following::*[@role='combobox' or self::select or @aria-haspopup='listbox'][1]"), outside, main(s).getByText("Only outside the organisation").nth(1)], pad: { x: 24, top: -30, bottom: 24 },
       markers: [{ at: iban.locator("xpath=following::*[@role='combobox' or self::select or @aria-haspopup='listbox'][1]"), side: "left", dx: -3, text: "Warn asks the user, Block stops the message" }, { at: switchOf(s, "IBANs"), side: "left", dx: -3, text: "Off: checks mail inside the organisation too" }] });
     await s.close();
   } },
@@ -429,18 +466,18 @@ export const SCENES = [
     const badge = (v) => main(s).getByText(v, { exact: true }).first();
     const name = inputOf(s, "Application name"), jmap = inputOf(s, "JMAP server URL");
     const undo = badge("admin").locator("xpath=following::button[1]");
-    await s.picture("admin-server-sources", { page: PAGE.config, heading: "Configuration model", alt: "Two rows of the Server page in the admin console: the application name is marked admin, the JMAP server URL is marked env", around: [text(s, "Application name"), name, jmap, undo], pad: { x: 26, y: 26 },
+    await s.picture("admin-server-sources", { page: PAGE.config, heading: "Configuration model", alt: "Two rows of the Server page in the admin console: the application name is marked admin, the JMAP server URL is marked env", around: [text(s, "Application name"), name, jmap, undo], pad: { x: 24, y: 26 },
       markers: [{ at: badge("admin"), side: "left", dx: -3, text: "Saved here. It wins over the environment" }, { at: badge("env"), side: "left", dx: -3, text: "Comes from an environment variable" }] });
     await s.admin("organisation");
     const scopes = s.section("scopes"), eff = s.section("effective");
-    await s.picture("domains-groups", { page: PAGE.scopes, heading: "Domains and groups", alt: "Domains and groups in the admin console with the entry Staff for the domain example.com and the entry Support team for the group support@example.com", around: [scopes], pad: { x: 26, y: 18 },
+    await s.picture("domains-groups", { page: PAGE.scopes, heading: "Domains and groups", alt: "Domains and groups in the admin console with the entry Staff for the domain example.com and the entry Support team for the group support@example.com", around: [scopes], pad: { x: 24, y: 18 },
       markers: [{ at: scopes.getByRole("button", { name: /Add groups/ }), side: "right", dx: 2, text: "Adds an entry for a domain or a group" }, { at: scopes.locator("input").nth(1), side: "inside", dx: -8, text: "Matches everyone with an address in this domain" }, { at: scopes.locator("input").nth(5), side: "inside", dx: -8, text: "Matches the members of this group" }] });
     await eff.locator("input").nth(0).fill("nora@example.com");
     await eff.locator("input").nth(1).fill("support@example.com");
     await s.page.locator("h1, h2").first().click();
     await sleep(1200);
     await s.show(eff, "center");
-    await s.picture("effective-policy", { page: PAGE.scopes, heading: "What a user gets", alt: "Effective policy for nora@example.com as a member of support@example.com: each setting with its value and the entry that set it", around: [eff], pad: { x: 26, y: 18 },
+    await s.picture("effective-policy", { page: PAGE.scopes, heading: "What a user gets", alt: "Effective policy for nora@example.com as a member of support@example.com: each setting with its value and the entry that set it", around: [eff], pad: { x: 24, y: 18 },
       markers: [{ at: eff.locator("input").nth(0), side: "inside", dx: -8, text: "The user, and the groups they are in" }, { at: eff.getByText(/Applies, in this order/), side: "after", dx: 2, text: "Later entries win" }, { at: eff.getByText("Support team", { exact: true }).first(), side: "after", dx: 2, text: "The entry this value comes from" }] });
     await s.close();
   } },
@@ -448,9 +485,9 @@ export const SCENES = [
     const s = await open(browser, "org", theme, { admin: true, width: 1280, height: 1000 });
     if (!(await s.demo())) return s.close();
     await openMail(s, "Invoice 2026-089", "Invoice 2026-089");
-    const ext = s.page.getByText("External", { exact: true }).last();
+    const ext = s.page.getByText("External", { exact: true }).filter({ visible: true }).last();
     const subject = s.page.getByRole("heading", { name: /Invoice 2026-089/ }).first();
-    await s.picture("external-badge", { page: PAGE.external, heading: "What users see", alt: "The top of an open message from Sarah Kim with the chip External next to the sender's name", around: [subject, ext, s.page.getByText("Show details").first(), s.page.locator('button[aria-label*="Forward" i]:visible').last()], pad: { x: 26, y: 20 },
+    await s.picture("external-badge", { page: PAGE.external, heading: "What users see", alt: "The top of an open message from Sarah Kim with the chip External next to the sender's name", around: [subject, ext, s.page.getByText("Show details").first(), s.page.locator('button[aria-label*="Forward" i]:visible').last()], pad: { x: 20, y: 16 },
       markers: [{ at: ext, side: "left", dx: -3, text: "The sender is outside your organisation. Hover or tap it to see the domain" }] });
     await compose(s, { to: "accounts@designco.example", subject: "Refund for Lumen Logistics", body: "Hi,\n\nplease refund the double payment to this account:\nDE89 3704 0044 0532 0130 00\n\nThanks,\nNora" });
     await s.tap(s.page.getByRole("button", { name: "Send", exact: true }).first(), "send", { wait: 1500 });
@@ -458,13 +495,15 @@ export const SCENES = [
     await s.picture("external-confirm", { page: PAGE.external, heading: "What users see", alt: "The dialog Send outside your organisation? with the recipient accounts@designco.example and the buttons Back and Send anyway", around: [dlg], pad: 12, width: 0,
       markers: [{ at: dlg.getByText("accounts@designco.example").first(), side: "after", dx: 3, text: "Every recipient outside the organisation" }, { at: dlg.getByRole("button", { name: "Back" }).first(), side: "left", dx: -3, text: "Returns to the message, nothing is sent" }] });
     await s.tap(dlg.getByRole("button", { name: "Send anyway" }).first(), "send anyway", { wait: 1800 });
-    await s.see(s.page.getByText("Check before sending").first());
-    await s.picture("send-check-warning", { page: PAGE.checks, heading: "Rules", alt: "The dialog Check before sending, which found an IBAN in a message to accounts@designco.example", around: [dlg], pad: 12, width: 0,
-      markers: [{ at: dlg.getByText(/^IBAN/).first(), side: "after", dx: 3, text: "What the check found" }, { at: dlg.getByRole("button", { name: "Go back" }).first(), side: "left", dx: -3, text: "Returns to the message, nothing is sent" }] });
-    await s.tap(dlg.getByRole("button", { name: "Go back" }).first(), "go back");
+    const head = s.page.getByText("Check before sending").filter({ visible: true }).first();
+    await s.see(head);
+    const check = head.locator("xpath=ancestor::*[contains(@class,'rounded') and .//button][1]");
+    await s.picture("send-check-warning", { page: PAGE.checks, heading: "Rules", alt: "The dialog Check before sending, which found an IBAN in a message to accounts@designco.example", around: [check], pad: 12, width: 0,
+      markers: [{ at: check.getByText(/^IBAN/).first(), side: "after", dx: 3, text: "What the check found" }, { at: check.getByRole("button", { name: "Go back" }).first(), side: "left", dx: -3, text: "Returns to the message, nothing is sent" }] });
+    await s.tap(check.getByRole("button", { name: "Go back" }).first(), "go back");
     const own = s.page.locator(".ProseMirror").first(), foot = s.page.getByText("Added when you send").first();
-    await s.picture("composer-signature", { page: PAGE.signatures, heading: "What users fill in", alt: "A message being written: Nora's name, job title, company and phone number stand in the organisation signature, and the disclaimer below it is marked Added when you send", around: [own, foot, s.page.getByText(/may contain confidential/).first()], pad: { x: 14, y: 16 },
-      markers: [{ at: own.getByText("Meridian Labs").first(), side: "after", dx: 90, text: "The organisation signature with Nora's details" }, { at: foot, side: "after", dx: 3, text: "The disclaimer, below every message" }] });
+    await s.picture("composer-signature", { page: PAGE.signatures, heading: "What users fill in", alt: "A message being written: Nora's name, job title, company and phone number stand in the organisation signature, and the disclaimer below it is marked Added when you send", around: [own, foot, s.page.getByText(/may contain confidential/).first()], pad: { left: -7, right: 0, top: -4, bottom: 16 },
+      markers: [{ at: own.getByText("Meridian Labs").first(), side: "after", dx: 90, text: "The organisation signature with Nora's details" }, { at: foot, side: "after", dx: 3, dy: -12, text: "The disclaimer, below every message" }] });
     await s.close();
   } },
 
@@ -478,13 +517,16 @@ export const SCENES = [
     await s.see(now, 15000);
     const title = main(s).getByRole("heading", { name: "Updates" }).first();
     const from = inputOf(s, "Maintenance window");
-    await s.picture("updates-available", { page: PAGE.updates, heading: "In the admin console", alt: "The Updates page: 1.25.0 is running, 1.25.1 is available, and below are the maintenance buttons and the settings for automatic updates", around: [title, main(s).getByText("Check now").first(), text(s, "OS security updates").locator("xpath=following::p[1]"), switchOf(s, "OS security updates")], pad: { x: 20, y: 18 },
-      markers: [{ at: now, side: "left", dx: -18, text: "Installs the new version now" }, { at: back, side: "left", dx: -20, text: "Goes back to the version before" }, { at: from, side: "left", dx: -3, text: "When updates install by themselves" }] });
+    await s.picture("updates-available", { page: PAGE.updates, heading: "In the admin console", alt: "The Updates page: 1.25.0 is running, 1.25.1 is available, and below are the maintenance buttons and the settings for automatic updates", around: [title, main(s).getByText("Check now").first(), from, text(s, "Time zone")], pad: { x: 20, top: 18, bottom: 22 },
+      markers: [{ at: now, side: "left", dx: -10, text: "Installs the new version now" }, { at: back, side: "left", dx: -12, text: "Goes back to the version before" }, { at: from, side: "left", dx: -3, text: "When updates install by themselves" }] });
     files("failed");
     await s.page.reload();
     await s.see(text(s, "Last run"), 20000);
     await sleep(2500);
-    await s.miss("rolled back explore");
+    const run = main(s).getByText("Rolled back", { exact: true }).first(), log = main(s).getByText("Show log", { exact: true }).first();
+    await s.picture("update-rolled-back", { page: PAGE.updates, heading: "When it goes wrong", alt: "The Updates page after a failed update: 1.25.0 is still running, and the last run from 1.25.0 to 1.25.1 is marked Rolled back with the reason below", around: [text(s, "Running"), text(s, "Next run").locator("xpath=following::*[contains(text(),'AM') or contains(text(),'PM')][1]"), run, log], pad: { x: 20, y: 20 },
+      markers: [{ at: run.locator("xpath=following::*[contains(text(),'ago')][1]"), side: "after", dx: 2, dy: -12, text: "The new version was undone, the old one keeps running" }, { at: log, side: "after", dx: 2, dy: 6, text: "Shows what happened, step by step" }] });
+    files("available");
     await s.close();
   } },
 ];

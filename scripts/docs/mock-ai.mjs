@@ -1,7 +1,7 @@
 // An OpenAI-compatible service with one model and one answer, for the AI
 // assistant's pictures. REFUSE=1 in the key ("expired") answers 401.
 import http from "node:http";
-const ANSWER = "Rachel asks for three things before Thursday:\n\n1. **A written rollback plan** for the Beacon launch.\n2. **One owner** for the monitoring dashboard.\n3. **The soak test numbers**, next to the budget.\n\nThe go/no-go review is on Thursday at 10:00.";
+const ANSWER = "Alice asks for three things before Thursday:\n\n1. **A written rollback plan** for the Beacon launch.\n2. **One owner** for the monitoring dashboard.\n3. **The soak test numbers**, next to the budget.\n\nThe go/no-go review is on Thursday at 10:00.";
 http.createServer((req, res) => {
   let body = "";
   req.on("data", (d) => (body += d));

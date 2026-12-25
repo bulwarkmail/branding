@@ -134,6 +134,44 @@ follow the former.
 Click targets are the demo fixtures' subjects (`lib/demo/fixtures` in the
 webmail). A fixture change that renames one shows up as a reported miss.
 
+## Docs pictures
+
+The step-by-step pictures in the docs are tight crops at 2x with numbered
+spots, not whole windows. They have scripts of their own in `scripts/docs`,
+because they show the released image instead of a checkout: every webmail runs
+as `https://webmail.example.com` behind Caddy, next to a throwaway Stalwart at
+`mail.example.com`. The machine needs Docker, Node.js, Chromium for Playwright
+and the Roboto font. A cloud sandbox with 8 cores does it in about two
+minutes.
+
+```sh
+mkdir -p ~/tools && cd ~/tools && npm init -y && npm i playwright@1.56.1 sharp@0.34.4
+npx playwright install --with-deps chromium && sudo apt-get install -y fonts-roboto
+export BULWARK_WEBMAIL=~/tools BULWARK_WEBSITE=~/tools
+export DOCS_VERSION=1.25.1 DOCS_OLD_VERSION=1.25.0   # the old one runs the Updates page
+
+cd ~/branding                           # this repo
+scripts/docs/rig.sh up                  # all servers, fresh data
+node scripts/docs/seed.mjs              # what the admin set up, Nora's mail
+node scripts/docs/pictures.mjs          # light and dark, to ~/docs-rig/pictures
+node scripts/docs/review.mjs all.png    # look at them with the numbers drawn in
+node scripts/docs/review.mjs phone.png --phone --theme dark
+scripts/docs/rig.sh down
+```
+
+`--only <name>` retakes single pictures, `--instance org,setup` splits the
+work over machines and `merge.mjs` joins the results. A state that can't be
+reached is reported with a screenshot in `pictures/debug`, and the run exits
+non-zero. Run `rig.sh up` again when the setup token is older than an hour.
+
+`scenes.mjs` holds each picture's page, heading, alt text, crop and numbers.
+The numbers are placed from the elements' own boxes, in percent of the
+picture, and end up in `manifest.json`.
+
+Four things are stand-ins: the browser's push service with its relay, the
+groups an identity provider reports, the update agent's files and the AI
+service.
+
 ## Frame and compose
 
 ```sh

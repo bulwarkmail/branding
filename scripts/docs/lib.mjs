@@ -207,8 +207,13 @@ export class Shooter {
       let b = await box(m.at, `marker ${i + 1}`);
       if (!b) return false;
       // "after" and "before" go by the words, not by the block they are in.
-      if (/^(after|before)$/.test(m.side)) b = await this.l(m.at).evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); const q = r.getBoundingClientRect(); return { x: q.x, y: q.y, width: q.width, height: q.height }; });
-      const gap = 15;
+      if (/^(after|before)$/.test(m.side)) {
+        const own = await this.l(m.at).evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); const q = r.getBoundingClientRect(), e = el.getBoundingClientRect(); return { x: q.x - e.x, y: q.y - e.y, width: q.width, height: q.height }; });
+        b = { ...own, x: b.x + own.x, y: b.y + own.y }; // relative to the element, so it holds inside frames too
+      }
+      // Far enough that the 20 px circle also clears the element when the
+      // picture is only 350 px wide.
+      const gap = whole ? 26 : Math.max(15, (11 * clip.width) / 350 + 2);
       const [px, py] = { after: [b.x + b.width + gap, b.y + b.height / 2], before: [b.x - gap, b.y + b.height / 2], left: [b.x - gap, b.y + b.height / 2], right: [b.x + b.width + gap, b.y + b.height / 2], top: [b.x + b.width / 2, b.y - gap], bottom: [b.x + b.width / 2, b.y + b.height + gap], inside: [b.x + b.width - gap, b.y + b.height / 2], center: [b.x + b.width / 2, b.y + b.height / 2], start: [b.x + gap, b.y + b.height / 2] }[m.side ?? "left"];
       const x = ((px + (m.dx ?? 0) - clip.x) / clip.width) * 100, y = ((py + (m.dy ?? 0) - clip.y) / clip.height) * 100;
       if (x < 0 || x > 100 || y < 0 || y > 100) await this.miss(`${name}: marker ${i + 1} is outside the picture`);
