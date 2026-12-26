@@ -87,6 +87,21 @@ On Windows (Git Bash) pass every directory as a `C:/...` path, not `/c/...`:
 Node takes the latter literally. A checkout whose `node_modules` is a link
 outside it needs `NEXT_TURBOPACK_ROOT` set to a folder above both.
 
+### From an image
+
+`SHOOT_IMAGE` runs every instance from a published image instead of `next dev`,
+each in a container of its own on the host's network. It starts in seconds,
+needs far less memory and shows what people install:
+
+```sh
+docker pull ghcr.io/bulwarkmail/webmail-beta:latest   # main; check the label org.opencontainers.image.revision
+SHOOT_IMAGE=ghcr.io/bulwarkmail/webmail-beta:latest node scripts/shoot-all.mjs
+```
+
+Several runs fit side by side, each with its own `SHOOT_PORT_BASE` and
+`SHOOT_SCRATCH`, for example one per theme. Three at once took ten minutes per
+theme on 24 cores.
+
 ## Capture
 
 ```sh
@@ -148,7 +163,7 @@ minutes.
 mkdir -p ~/tools && cd ~/tools && npm init -y && npm i playwright@1.56.1 sharp@0.34.4
 npx playwright install --with-deps chromium && sudo apt-get install -y fonts-roboto
 export BULWARK_WEBMAIL=~/tools BULWARK_WEBSITE=~/tools
-export DOCS_VERSION=1.25.1 DOCS_OLD_VERSION=1.25.0   # the old one runs the Updates page
+export DOCS_VERSION=1.26.0 DOCS_OLD_VERSION=1.25.2   # the old one runs the Updates page
 
 cd ~/branding                           # this repo
 scripts/docs/rig.sh up                  # all servers, fresh data
@@ -167,6 +182,10 @@ non-zero. Run `rig.sh up` again when the setup token is older than an hour.
 `scenes.mjs` holds each picture's page, heading, alt text, crop and numbers.
 The numbers are placed from the elements' own boxes, in percent of the
 picture, and end up in `manifest.json`.
+
+`DOCS_IMAGE` picks another image name than the released one. `office.mjs`
+takes `files-office` with a Collabora Online beside the rig; its head has the
+commands.
 
 Four things are stand-ins: the browser's push service with its relay, the
 groups an identity provider reports, the update agent's files and the AI

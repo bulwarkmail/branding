@@ -322,6 +322,8 @@ export const SCENES = [
       await s.page.keyboard.press("Escape");
       await s.tap('[role="alertdialog"] button:text-is("Discard"), [role="dialog"] button:text-is("Discard")', "", { ms: 1500, optional: true });
       await s.tap('[role="dialog"] button:text-is("Cancel")', "", { ms: 1000, optional: true });
+      // Cancel asks in the dialog's own buttons.
+      await s.tap('[role="dialog"] button:text-is("Discard")', "", { ms: 1500, optional: true });
     }
     if (await s.settings("Account")) {
       const sec = s.section("addresses");
@@ -360,8 +362,11 @@ export const SCENES = [
       await s.page.keyboard.type(who, { delay: 8 });
       if (!(await s.tap(`[role="option"]:has-text("${who}")`, "", { ms: 3000, optional: true }))) await s.page.keyboard.press("Enter");
     }
-    const times = s.page.locator('input[type="time"]');
-    if ((await times.count()) >= 2) { await times.nth(0).fill("15:00"); await times.nth(1).fill("16:00"); }
+    // An hour when some are busy; a field takes what was typed when it is left.
+    for (const [label, time] of [["Start time", "11:00"], ["End time", "12:00"]]) {
+      const f = s.page.getByLabel(label, { exact: true }).first();
+      await f.fill(time, { timeout: 5000 }).then(() => f.press("Tab"), () => s.miss(label));
+    }
     await s.tap('[data-testid="find-a-time-link"]', "Find a time", { wait: 2000 });
     await s.show('[data-testid="scheduling-timeline"]');
     const line = s.l('[data-testid="scheduling-timeline"]');
@@ -454,9 +459,9 @@ export const SCENES = [
       markers: [{ at: fav.locator("xpath=following::input[not(@type='file')][1]"), side: "bottom", dy: -2, text: "The address of a picture, if you don't upload one" }, { at: fav.locator("xpath=following::input[not(@type='file')][1]/following::button[1]"), side: "top", dy: 2, text: "Uploads a file, up to 2 MB" }, { at: images.locator("img").first(), side: "left", dx: -38, text: "The logo as users see it" }] });
     await s.admin("plugins");
     await s.tap(text(s, "Send Checks"), "Send Checks page", { wait: 1500 });
-    const iban = text(s, "IBANs"), outside = switchOf(s, "Payment card numbers");
+    const iban = main(s).getByRole("heading", { name: "IBANs", exact: true }).first(), outside = switchOf(s, "Payment card numbers");
     await s.show(iban, "center");
-    await s.picture("send-check-rules", { page: PAGE.checks, heading: "Rules", alt: "The rules for IBANs and payment card numbers on the plugin's page: both warn, and only when a recipient is outside the organisation", around: [iban, iban.locator("xpath=following::*[@role='combobox' or self::select or @aria-haspopup='listbox'][1]"), outside, main(s).getByText("Only outside the organisation").nth(1)], pad: { x: 24, top: -30, bottom: 24 },
+    await s.picture("send-check-rules", { page: PAGE.checks, heading: "Rules", alt: "The rules for IBANs and payment card numbers on the plugin's page: both warn, and only when a recipient is outside the organisation", around: [iban, iban.locator("xpath=following::*[@role='combobox' or self::select or @aria-haspopup='listbox'][1]"), outside, main(s).getByText("Only outside the organisation").nth(1)], pad: { x: 24, top: 16, bottom: 24 },
       markers: [{ at: iban.locator("xpath=following::*[@role='combobox' or self::select or @aria-haspopup='listbox'][1]"), side: "left", dx: -3, text: "Warn asks the user, Block stops the message" }, { at: switchOf(s, "IBANs"), side: "left", dx: -3, text: "Off: checks mail inside the organisation too" }] });
     await s.close();
   } },
@@ -470,11 +475,12 @@ export const SCENES = [
       markers: [{ at: badge("admin"), side: "left", dx: -3, text: "Saved here. It wins over the environment" }, { at: badge("env"), side: "left", dx: -3, text: "Comes from an environment variable" }] });
     await s.admin("organisation");
     const scopes = s.section("scopes"), eff = s.section("effective");
+    await s.see(eff.locator("input").first(), 20000);
     await s.picture("domains-groups", { page: PAGE.scopes, heading: "Domains and groups", alt: "Domains and groups in the admin console with the entry Staff for the domain example.com and the entry Support team for the group support@example.com", around: [scopes], pad: { x: 24, y: 18 },
       markers: [{ at: scopes.getByRole("button", { name: /Add groups/ }), side: "right", dx: 2, text: "Adds an entry for a domain or a group" }, { at: scopes.locator("input").nth(1), side: "inside", dx: -8, text: "Matches everyone with an address in this domain" }, { at: scopes.locator("input").nth(5), side: "inside", dx: -8, text: "Matches the members of this group" }] });
     await eff.locator("input").nth(0).fill("nora@example.com");
     await eff.locator("input").nth(1).fill("support@example.com");
-    await s.page.locator("h1, h2").first().click();
+    await s.page.locator("main h3").first().click();
     await sleep(1200);
     await s.show(eff, "center");
     await s.picture("effective-policy", { page: PAGE.scopes, heading: "What a user gets", alt: "Effective policy for nora@example.com as a member of support@example.com: each setting with its value and the entry that set it", around: [eff], pad: { x: 24, y: 18 },
@@ -488,7 +494,7 @@ export const SCENES = [
     const ext = s.page.getByText("External", { exact: true }).filter({ visible: true }).last();
     const subject = s.page.getByRole("heading", { name: /Invoice 2026-089/ }).first();
     await s.picture("external-badge", { page: PAGE.external, heading: "What users see", alt: "The top of an open message from Sarah Kim with the chip External next to the sender's name", around: [subject, ext, s.page.getByText("Show details").first(), s.page.locator('button[aria-label*="Forward" i]:visible').last()], pad: { x: 20, y: 16 },
-      markers: [{ at: ext, side: "left", dx: -3, text: "The sender is outside your organisation. Hover or tap it to see the domain" }] });
+      markers: [{ at: ext, side: "bottom", dy: 2, text: "The sender is outside your organisation. Hover or tap it to see the domain" }] });
     await compose(s, { to: "accounts@designco.example", subject: "Refund for Lumen Logistics", body: "Hi,\n\nplease refund the double payment to this account:\nDE89 3704 0044 0532 0130 00\n\nThanks,\nNora" });
     await s.tap(s.page.getByRole("button", { name: "Send", exact: true }).first(), "send", { wait: 1500 });
     const dlg = s.page.locator('[role="alertdialog"]:visible, [role="dialog"]:visible').last();
@@ -509,7 +515,7 @@ export const SCENES = [
 
   // ── Updates ────────────────────────────────────────────────────────────
   { instance: "updates", serial: true, names: ["updates-available", "update-rolled-back"], async run(browser, theme) {
-    const files = (state) => execFileSync(process.execPath, [path.join(path.dirname(ASSETS), "docs", "updater-files.mjs"), path.join(RIG, "updater"), state], { env: { ...process.env, VERSION: process.env.DOCS_VERSION || "1.25.1", OLD: process.env.DOCS_OLD_VERSION || "1.25.0" } });
+    const files = (state) => execFileSync(process.execPath, [path.join(path.dirname(ASSETS), "docs", "updater-files.mjs"), path.join(RIG, "updater"), state], { env: { ...process.env, VERSION: process.env.DOCS_VERSION || "1.26.0", OLD: process.env.DOCS_OLD_VERSION || "1.25.2" } });
     files("available");
     const s = await open(browser, "updates", theme, { admin: true, clock: false, height: 1400 });
     if (!(await s.admin("version"))) return s.close();
@@ -517,14 +523,14 @@ export const SCENES = [
     await s.see(now, 15000);
     const title = main(s).getByRole("heading", { name: "Updates" }).first();
     const from = inputOf(s, "Maintenance window");
-    await s.picture("updates-available", { page: PAGE.updates, heading: "In the admin console", alt: "The Updates page: 1.25.0 is running, 1.25.1 is available, and below are the maintenance buttons and the settings for automatic updates", around: [title, main(s).getByText("Check now").first(), from, text(s, "Time zone")], pad: { x: 20, top: 18, bottom: 22 },
+    await s.picture("updates-available", { page: PAGE.updates, heading: "In the admin console", alt: "The Updates page: 1.25.2 is running, 1.26.0 is available, and below are the maintenance buttons and the settings for automatic updates", around: [title, main(s).getByText("Check now").first(), from, text(s, "Time zone")], pad: { x: 20, top: 18, bottom: 22 },
       markers: [{ at: now, side: "left", dx: -10, text: "Installs the new version now" }, { at: back, side: "left", dx: -12, text: "Goes back to the version before" }, { at: from, side: "left", dx: -3, text: "When updates install by themselves" }] });
     files("failed");
     await s.page.reload();
     await s.see(text(s, "Last run"), 20000);
     await sleep(2500);
     const run = main(s).getByText("Rolled back", { exact: true }).first(), log = main(s).getByText("Show log", { exact: true }).first();
-    await s.picture("update-rolled-back", { page: PAGE.updates, heading: "When it goes wrong", alt: "The Updates page after a failed update: 1.25.0 is still running, and the last run from 1.25.0 to 1.25.1 is marked Rolled back with the reason below", around: [text(s, "Running"), text(s, "Next run").locator("xpath=following::*[contains(text(),'AM') or contains(text(),'PM')][1]"), run, log], pad: { x: 20, y: 20 },
+    await s.picture("update-rolled-back", { page: PAGE.updates, heading: "When it goes wrong", alt: "The Updates page after a failed update: 1.25.2 is still running, and the last run from 1.25.2 to 1.26.0 is marked Rolled back with the reason below", around: [text(s, "Running"), text(s, "Next run").locator("xpath=following::*[contains(text(),'AM') or contains(text(),'PM')][1]"), run, log], pad: { x: 20, y: 20 },
       markers: [{ at: run.locator("xpath=following::*[contains(text(),'ago')][1]"), side: "after", dx: 2, dy: -12, text: "The new version was undone, the old one keeps running" }, { at: log, side: "after", dx: 2, dy: 6, text: "Shows what happened, step by step" }] });
     files("available");
     await s.close();

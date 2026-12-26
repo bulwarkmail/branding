@@ -211,6 +211,8 @@ async function desktop(browser, theme) {
     }
   }
   if (want("sender-check")) {
+    // The tags are at the end of the sidebar: back to its top.
+    await s.page.locator('[data-tour="sidebar"]').first().evaluate((el) => { const sc = el.querySelector('[class*="overflow-y"]') || el; sc.scrollTop = 0; }).catch(() => {});
     if (await s.mustClick('[data-tour="sidebar"] >> text=/^Spam$/', "Spam folder")) {
       await sleep(2500);
       await s.mustClick(`text=${F.phishing}`, "phishing mail");
@@ -307,6 +309,8 @@ async function desktop(browser, theme) {
     }
     if (want("file-preview")) {
       if (await s.mustClick(`text=${F.pdf}`, "PDF in Documents")) {
+        // A click selects the file; its details have the button for the viewer.
+        await s.mustClick('button:visible:has-text("Preview")', "Preview in the file's details");
         await sleep(4500);
         await s.shoot("file-preview");
         await s.page.keyboard.press("Escape");
@@ -360,10 +364,15 @@ async function pro(s) {
   await s.tryClick('[role="tab"]:has-text("Mail")', 4000);
   await sleep(2500);
   if (want("tabs")) {
+    // Back to the list, when an earlier capture left a message open.
+    await s.page.keyboard.press("Escape");
+    await sleep(1000);
     // Two things at once: the list at the left, a message beside it.
     const row = s.page.locator(`[data-tour="email-list"]:visible >> text=${F.rollbackThread.row}`).first();
     await row.click({ button: "right", timeout: 5000 }).catch(() => s.misses.push("message row for the side"));
-    if (await s.mustClick('[role="menuitem"]:has-text("Open to the side")', "open to the side")) {
+    // Under "More actions" in the message's menu.
+    await s.mustClick('[role="menuitem"]:has-text("More actions")', "More actions in the message's menu");
+    if (await s.mustClick('[data-testid="ctx-open-side"]', "open to the side")) {
       await sleep(3000);
       // Beside another pane the welcome box stands over the list.
       await s.tryClick('button:has-text("Got it"):visible', 3000);
@@ -563,7 +572,7 @@ async function homelab(browser, theme) {
 
 // ── Admin console, its own session ────────────────────────────────────
 async function adminConsole(browser, theme, shots) {
-  const ctx = await newContext(browser, { theme });
+  const ctx = await newContext(browser, { theme, office: true });
   const s = new Session(await ctx.newPage(), theme);
   if (!(await withAdmin(ctx))) { s.misses.push("admin session (SHOOT_ADMIN_COOKIE_FILE)"); await ctx.close(); return s; }
   await s.page.clock.setFixedTime(new Date());
@@ -1042,6 +1051,8 @@ async function team(browser, theme) {
           await list.getByRole("option").filter({ hasText: name }).first().click({ timeout: 5000 }).catch(() => s.misses.push(`${name} in Assign to`));
           await sleep(300);
         }
+        // The note at the bottom ("Assigned to you") goes by itself.
+        await s.page.getByText("Assigned to you", { exact: true }).last().waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
         await sleep(800);
         await s.shoot("team-mailbox-assign", { moveMouse: false });
         await s.page.keyboard.press("Escape");

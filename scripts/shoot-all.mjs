@@ -65,7 +65,7 @@ async function webmail(name) {
     }
     if (serve) {
       console.log(`[${name}] serving ${inst.base}; cookie in ${dirs.cookie}. Ctrl+C stops it.`);
-      await new Promise((r) => process.on("SIGINT", r));
+      await new Promise((r) => { const alive = setInterval(() => {}, 1e6); process.on("SIGINT", () => { clearInterval(alive); r(); }); });
     } else {
       code = await shoot(sc.flows, env);
     }

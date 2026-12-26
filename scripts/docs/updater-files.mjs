@@ -24,7 +24,7 @@ const status = {
   settingsSeq: 1, settingsError: null, requestSeq: 0, requestError: null,
   current: { version: OLD, digest: digest("a"), since: ok.finishedAt },
   previous: { version: prev, digest: digest("b") },
-  available: { version: VERSION, severity: "security", advisory: "GHSA-8wj9-vc47-pc82", releasedAt: at(0, 2, 10), autoInstallAt: null, held: false },
+  available: { version: VERSION, severity: "normal", advisory: null, releasedAt: at(0, 2, 10), autoInstallAt: null, held: false },
   nextRun: at(-1, 2, 0), rebootPending: false, last, skipped: [],
   backups: [{ id: id(ok.startedAt, "update"), at: ok.startedAt, version: prev, bytes: 48234496 }],
 };

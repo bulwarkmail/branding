@@ -11,9 +11,9 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 RIG=${DOCS_RIG:-$HOME/docs-rig}
-VERSION=${DOCS_VERSION:-1.25.1}
-OLD=${DOCS_OLD_VERSION:-1.25.0}   # the Updates page runs this one and offers VERSION
-IMAGE=ghcr.io/bulwarkmail/webmail
+VERSION=${DOCS_VERSION:-1.26.0}
+OLD=${DOCS_OLD_VERSION:-1.25.2}   # the Updates page runs this one and offers VERSION
+IMAGE=${DOCS_IMAGE:-ghcr.io/bulwarkmail/webmail}
 NET=docs-pictures
 NAMES="docs-caddy stalwart docs-ai docs-demo docs-org docs-setup docs-real docs-updates"
 

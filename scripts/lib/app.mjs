@@ -48,7 +48,7 @@ export async function launchBrowser() {
  * settings before any app code runs (the store is zustand-persist v8), so a
  * flow can start with, say, the column list on.
  */
-export async function newContext(browser, { theme, size = DESKTOP, settings = null, storage = {} }) {
+export async function newContext(browser, { theme, size = DESKTOP, settings = null, storage = {}, office = false }) {
   const ctx = await browser.newContext({
     viewport: { width: size.width, height: size.height },
     deviceScaleFactor: size.scale,
@@ -60,7 +60,9 @@ export async function newContext(browser, { theme, size = DESKTOP, settings = nu
     locale: "en-US",
     timezoneId: process.env.SHOOT_TZ || "Europe/Berlin",
     // The admin audit log records this address (lib/instance.mjs OFFICE_IP).
-    extraHTTPHeaders: { "Accept-Language": "en-US,en;q=0.9", "X-Forwarded-For": OFFICE_IP },
+    // Only for the console: with the header, a plugin's sandboxed frame has to
+    // ask before it loads its scripts (CORS preflight), and no plugin starts.
+    extraHTTPHeaders: { "Accept-Language": "en-US,en;q=0.9", ...(office ? { "X-Forwarded-For": OFFICE_IP } : {}) },
   });
   await ctx.addInitScript(({ theme, settings, storage }) => {
     try {

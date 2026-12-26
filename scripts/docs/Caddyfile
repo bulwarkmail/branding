@@ -24,3 +24,7 @@ https://webmail.example.com:8504 {
 https://webmail.example.com:8505 {
 	reverse_proxy docs-updates:3000
 }
+# The document editor behind office.mjs, when it runs.
+https://office.example.com:443, https://office.example.com:8500 {
+	reverse_proxy docs-office:9980
+}

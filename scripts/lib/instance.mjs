@@ -83,6 +83,7 @@ function ensureSandboxAssets() {
  * them away again when they were not there before.
  */
 export async function startWebmail(name, { port, env = {}, demo = true, log = true, ready = "/login" } = {}) {
+  if (process.env.SHOOT_IMAGE) return startImage(name, { port, env, demo, log, ready });
   ensureSandboxAssets();
   // The footer and the admin console show the commit. The captures run on
   // the release plus demo fixture changes, so they name the release's commit.
@@ -139,6 +140,32 @@ export async function startWebmail(name, { port, env = {}, demo = true, log = tr
     await instance.stop();
     throw e;
   }
+  return instance;
+}
+
+/**
+ * The same instance from a published image (SHOOT_IMAGE), in a container of
+ * its own: it starts in seconds and shows what people install. The host's
+ * network, so the local stand-ins answer on 127.0.0.1; the scenario's dirs
+ * are mounted, owned by the user who runs the script.
+ */
+async function startImage(name, { port, env, demo, log, ready }) {
+  const d = scenarioDirs(name);
+  const container = `shoot-${name}-${port}`;
+  const all = {
+    PORT: String(port), HOSTNAME: "127.0.0.1", DEMO_MODE: String(demo), APP_NAME: "Bulwark Webmail", LOGIN_COMPANY_NAME: "",
+    ADMIN_CONFIG_DIR: d.admin, ADMIN_STATE_DIR: d.state, TELEMETRY_DATA_DIR: d.telemetry, ADMIN_PASSWORD, BULWARK_UPDATE_CHECK: "off", ...env,
+  };
+  const args = ["run", "-d", "--rm", "--name", container, "--network", "host", "--user", `${process.getuid()}:0`,
+    "-v", `${d.root}:${d.root}`, "-v", `${import.meta.dirname}:${import.meta.dirname}:ro`,
+    ...Object.entries(all).flatMap(([k, v]) => ["-e", `${k}=${v}`]), process.env.SHOOT_IMAGE];
+  const r = spawnSync("docker", args, { encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`docker run: ${r.stderr}`);
+  const id = r.stdout.trim();
+  const base = `http://localhost:${port}`;
+  if (log) console.log(`[${name}] ${process.env.SHOOT_IMAGE} on ${base} (container ${container})`);
+  const instance = { name, base, dirs: d, async stop() { spawnSync("docker", ["stop", "-t", "3", id]); if (log) console.log(`[${name}] stopped`); } };
+  try { await waitFor(`${base}${ready}`, { timeout: 90000 }); } catch (e) { await instance.stop(); throw e; }
   return instance;
 }
 
